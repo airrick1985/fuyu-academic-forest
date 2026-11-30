@@ -1,7 +1,7 @@
 {
-  "version": "1.0.124",
-  "timestamp": 1796036061861,
-  "generatedAt": "2026-11-30T10:54:21.861Z",
+  "version": "1.0.125",
+  "timestamp": 1796037778705,
+  "generatedAt": "2026-11-30T11:22:58.705Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "c45eabba790c",
@@ -829,9 +829,9 @@
       "mtime": 1787298522761.7258
     },
     "css/floor-plan.css": {
-      "hash": "c358d5fc6abf",
-      "size": 52904,
-      "mtime": 1785563867109.467
+      "hash": "cc9a6f034737",
+      "size": 59991,
+      "mtime": 1796036770796.177
     },
     "css/global.css": {
       "hash": "a45f69216a64",

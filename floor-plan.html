@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="css/variables.css?v=1.0.7">
     <link rel="stylesheet" href="css/global.css?v=1.0.7">
     <link rel="stylesheet" href="css/topbar.css?v=1.0.7">
-    <link rel="stylesheet" href="css/floor-plan.css?v=1.0.6">
+    <link rel="stylesheet" href="css/floor-plan.css?v=1.0.7">
     <!-- Pannellum 360 全景套件（本地版本） -->
     <link rel="stylesheet" href="assets/pannellum/pannellum.min.css">
     <!-- PWA Update Loading Screen -->
@@ -317,9 +317,27 @@
     <!-- 獨立的 360 環景燈箱 (360 Panorama Modal) -->
     <div class="fp-lightbox" id="fpPanoLightbox" style="z-index: 999998; background-color: #000;">
         <button class="fp-lightbox-close" id="fpPanoLightboxClose" title="關閉環景" style="z-index: 100001;">✕</button>
-        <div class="fp-pano-title-overlay" id="fpPanoTitleOverlay">
-            <h2 id="fpPanoTitleText">2-6F</h2>
-            <p>PANORAMA</p>
+        <div class="fp-pano-ui">
+            <div class="fp-pano-title-overlay" id="fpPanoTitleOverlay">
+                <h2 id="fpPanoTitleText">2-6F</h2>
+                <p>PANORAMA</p>
+                <div class="fp-pano-hint">拖曳畫面看四周　<kbd>↑</kbd><kbd>↓</kbd> 切換樓層</div>
+            </div>
+            <!-- 樓層切換：由 .pano-link 選單自動產生，切換時保持觀看方向 -->
+            <nav class="fp-pano-floors" id="fpPanoFloors" aria-label="切換樓層">
+                <p class="fp-pano-floors-title">FLOOR</p>
+                <button type="button" class="fp-pano-step" data-step="1" title="往上一層（↑）" aria-label="往上一層">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+                </button>
+                <ol class="fp-pano-floor-list" id="fpPanoFloorList"></ol>
+                <button type="button" class="fp-pano-step" data-step="-1" title="往下一層（↓）" aria-label="往下一層">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+            </nav>
+            <div class="fp-pano-loading" id="fpPanoLoading" hidden>
+                <div class="fp-pano-loading-ring"></div>
+                <div class="fp-pano-loading-text">環景載入中</div>
+            </div>
         </div>
         <div id="panoramaViewer" style="width: 100vw; height: 100vh;"></div>
     </div>
@@ -1924,72 +1942,222 @@
                 fadeObserver.observe(wrapper);
             });
 
-            // ===== 360 環景瀏覽器邏輯 (Pannellum) =====
-            const panoLinks = document.querySelectorAll('.pano-link');
+            // ===== 樓層環景（Pannellum 多場景）=====
+            // 開啟後可在燈箱內直接切換樓層：右側樓層面板、↑↓ 鍵、PageUp/PageDown。
+            // 切換時保持目前的觀看方向、仰角與縮放，方便比較同一方向在不同樓層的視野。
+            const panoLinks = Array.from(document.querySelectorAll('.pano-link'));
             const fpPanoLightbox = document.getElementById('fpPanoLightbox');
             const fpPanoLightboxClose = document.getElementById('fpPanoLightboxClose');
             const fpPanoTitleText = document.getElementById('fpPanoTitleText');
+            const fpPanoFloorList = document.getElementById('fpPanoFloorList');
+            const fpPanoLoading = document.getElementById('fpPanoLoading');
+            const fpPanoSteps = Array.from(document.querySelectorAll('#fpPanoFloors .fp-pano-step'));
             let panoViewer = null;
 
-            // 簡單的 Pannellum 加載檢查
+            // 各張空拍環景的拍攝方位差（度）。切換樓層時用這個值校正，畫面方向才不會跳。
+            // 2026-11 以遠方天際線比對量測：三張方位一致（差不到 1°），所以都是 0；換圖時要重新量。
+            const PANO_HEADING_OFFSET = { '2-6F': 0, '7-11F': 0, '12-14F': 0 };
+
+            // 樓層清單（由左側選單產生，高樓層在上）
+            const panoFloors = panoLinks.map(link => ({
+                id: link.textContent.trim(),
+                src: link.getAttribute('data-src'),
+                link
+            })).sort((a, b) => parseInt(b.id, 10) - parseInt(a.id, 10));
+
+            const panoState = { current: null, loading: false, pending: null, keepStill: false, prefetched: new Set(), prefetchCtrl: null, prefetchingSrc: null };
+
+            // 產生右側樓層按鈕
+            panoFloors.forEach(f => {
+                const li = document.createElement('li');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'fp-pano-floor';
+                btn.dataset.floor = f.id;
+                btn.innerHTML = `<span class="fp-pano-floor-dot"></span><span class="fp-pano-floor-label">${f.id}</span>`;
+                btn.addEventListener('click', () => goPanoFloor(f.id));
+                li.appendChild(btn);
+                fpPanoFloorList.appendChild(li);
+                f.btn = btn;
+            });
+            fpPanoSteps.forEach(btn => btn.addEventListener('click', () => stepPanoFloor(parseInt(btn.dataset.step, 10))));
+
             const isPannellumReady = () => typeof pannellum !== 'undefined';
+
+            function renderPanoUI() {
+                const target = panoState.pending || panoState.current;
+                panoFloors.forEach(f => {
+                    f.btn.classList.toggle('is-active', f.id === target);
+                    f.btn.classList.toggle('is-loading', panoState.loading && f.id === target);
+                    f.btn.setAttribute('aria-current', f.id === target ? 'true' : 'false');
+                    f.link.classList.toggle('active', f.id === target);
+                });
+                const i = panoFloors.findIndex(f => f.id === target);
+                fpPanoSteps.forEach(btn => {
+                    const up = parseInt(btn.dataset.step, 10) > 0;
+                    btn.disabled = up ? i <= 0 : i >= panoFloors.length - 1;
+                });
+                if (fpPanoTitleText && target && fpPanoTitleText.textContent !== target) {
+                    fpPanoTitleText.textContent = target;
+                    fpPanoTitleText.classList.remove('is-changing');
+                    void fpPanoTitleText.offsetWidth;   // 重新播放標題動畫
+                    fpPanoTitleText.classList.add('is-changing');
+                }
+            }
+
+            // 背景預先下載相鄰樓層（只下載檔案進瀏覽器快取，不解碼，避免吃記憶體）。
+            // 切換時：正在下載的若就是目標樓層就讓它繼續（瀏覽器會共用這份下載），否則立刻中止，避免搶頻寬。
+            function stopPanoPrefetch(exceptSrc) {
+                if (!panoState.prefetchCtrl) return;
+                if (exceptSrc && panoState.prefetchingSrc === exceptSrc) return;   // 迴圈下一輪看到 loading 會自己停
+                panoState.prefetchCtrl.abort();
+                panoState.prefetchCtrl = null;
+                panoState.prefetchingSrc = null;
+            }
+            function prefetchPanoNeighbors() {
+                stopPanoPrefetch();
+                const i = panoFloors.findIndex(f => f.id === panoState.current);
+                const order = [i - 1, i + 1, i - 2, i + 2, i - 3, i + 3, i - 4, i + 4]
+                    .filter(k => k >= 0 && k < panoFloors.length)
+                    .map(k => panoFloors[k])
+                    .filter(f => !panoState.prefetched.has(f.src));
+                if (!order.length) return;
+                const ctrl = new AbortController();
+                panoState.prefetchCtrl = ctrl;
+                (async () => {
+                    for (const f of order) {
+                        if (ctrl.signal.aborted || !panoViewer || panoState.loading) break;
+                        panoState.prefetched.add(f.src);
+                        panoState.prefetchingSrc = f.src;
+                        try {
+                            const res = await fetch(f.src, { credentials: 'same-origin', signal: ctrl.signal });
+                            await res.blob();
+                        } catch (err) {
+                            panoState.prefetched.delete(f.src);   // 中止或失敗：下次再試
+                        }
+                    }
+                    if (panoState.prefetchCtrl === ctrl) { panoState.prefetchCtrl = null; panoState.prefetchingSrc = null; }
+                })();
+            }
+
+            function onPanoLoaded() {
+                panoState.loading = false;
+                fpPanoLoading.hidden = true;
+                // 使用者已拖曳停下自動旋轉時，換樓層後維持靜止，方便比較
+                if (panoState.keepStill && panoViewer) panoViewer.stopAutoRotate();
+                if (panoState.pending && panoState.pending !== panoState.current) {
+                    const next = panoState.pending;
+                    panoState.pending = null;
+                    goPanoFloor(next);
+                    return;
+                }
+                panoState.pending = null;
+                const loaded = panoFloors.find(f => f.id === panoState.current);
+                if (loaded) panoState.prefetched.add(loaded.src);
+                renderPanoUI();
+                prefetchPanoNeighbors();
+            }
+
+            function createPanoViewer(firstId) {
+                const scenes = {};
+                panoFloors.forEach(f => {
+                    const offset = PANO_HEADING_OFFSET[f.id] || 0;
+                    scenes[f.id] = {
+                        type: 'equirectangular',
+                        panorama: f.src,
+                        northOffset: offset,
+                        yaw: -offset          // 每層第一次開啟都面向同一個實際方向
+                    };
+                });
+                panoViewer = pannellum.viewer('panoramaViewer', {
+                    default: {
+                        firstScene: firstId,
+                        sceneFadeDuration: 900,
+                        autoLoad: true,
+                        autoRotate: -2,
+                        mouseZoom: true,
+                        keyboardZoom: false,
+                        showControls: false,
+                        showZoomCtrl: false,
+                        showFullscreenCtrl: false,
+                        compass: false,
+                        author: ''
+                    },
+                    scenes
+                });
+                panoViewer.on('load', onPanoLoaded);
+                panoViewer.on('error', (msg) => {
+                    console.error('[樓層環景] 載入失敗:', msg);
+                    panoState.loading = false;
+                    panoState.pending = null;
+                    fpPanoLoading.hidden = true;
+                    renderPanoUI();
+                });
+            }
+
+            function goPanoFloor(id) {
+                if (!panoViewer || !panoFloors.some(f => f.id === id)) return;
+                if (panoState.loading) {
+                    // 上一層還在載入：記下目標，載完再接著切
+                    panoState.pending = id;
+                    renderPanoUI();
+                    return;
+                }
+                if (id === panoState.current) return;
+                stopPanoPrefetch(panoFloors.find(f => f.id === id).src);
+                panoState.keepStill = !panoViewer.getConfig().autoRotate;
+                panoState.loading = true;
+                panoState.current = id;
+                renderPanoUI();
+                // 'sameAzimuth'：依各張的方位差換算，保持看向同一個實際方向
+                panoViewer.loadScene(id, 'same', 'sameAzimuth', 'same');
+            }
+
+            function stepPanoFloor(dir) {
+                const target = panoState.pending || panoState.current;
+                const i = panoFloors.findIndex(f => f.id === target);
+                const next = panoFloors[i - dir];   // 清單高樓層在前，往上 = 索引減一
+                if (next) goPanoFloor(next.id);
+            }
+
+            function openPanoLightbox(id) {
+                if (!isPannellumReady()) {
+                    console.error('Pannellum 庫未加載。請檢查連線或重新整理頁面。');
+                    alert('360 環景功能暫時無法使用，請稍後再試或重新整理頁面。');
+                    return;
+                }
+                // 確保普通平面燈箱關閉
+                if (lightbox.classList.contains('active')) {
+                    closeLightbox();
+                }
+                navLinks.forEach(l => l.classList.remove('active'));
+
+                fpPanoLightbox.classList.add('active');
+                document.body.classList.add('lightbox-active');
+                document.body.style.overflow = 'hidden';
+
+                if (panoViewer) {
+                    goPanoFloor(id);
+                    return;
+                }
+                panoState.current = id;
+                panoState.pending = null;
+                panoState.keepStill = false;
+                panoState.loading = true;
+                fpPanoLoading.hidden = false;
+                renderPanoUI();
+                createPanoViewer(id);
+            }
 
             panoLinks.forEach(link => {
                 link.addEventListener('click', (e) => {
                     e.preventDefault();
-                    const src = link.getAttribute('data-src');
-                    const titleStr = link.textContent.trim(); // 取得 2-6F, 7-11F 等文字內容
-
-                    // 檢查 Pannellum 是否已加載
-                    if (!isPannellumReady()) {
-                        console.error('Pannellum 庫未加載。請檢查 CDN 連接或刷新頁面。');
-                        alert('360 環景功能暫時無法使用，請稍後再試或刷新頁面。');
-                        return;
-                    }
-
-                    // 更新環景標題
-                    if (fpPanoTitleText) {
-                        fpPanoTitleText.textContent = titleStr;
-                    }
-
-                    // 確保普通平面燈箱關閉
-                    if (lightbox.classList.contains('active')) {
-                        closeLightbox();
-                    }
-
-                    // 顯示 360 燈箱
-                    fpPanoLightbox.classList.add('active');
-                    document.body.classList.add('lightbox-active');
-                    document.body.style.overflow = 'hidden';
-
-                    // 銷毀舊的 instance 避免記憶體洩漏
-                    if (panoViewer) {
-                        panoViewer.destroy();
-                    }
-
-                    // 初始化 Pannellum 360
-                    panoViewer = pannellum.viewer('panoramaViewer', {
-                        "type": "equirectangular",
-                        "panorama": src,
-                        "autoLoad": true,
-                        "autoRotate": -2,
-                        "mouseZoom": true,
-                        "keyboardZoom": false,
-                        "showControls": false, // 隱藏所有內建的控制與套件UI
-                        "showZoomCtrl": false,
-                        "showFullscreenCtrl": false,
-                        "compass": false,
-                        "author": "" // 確保沒有作者浮水印
-                    });
-
-                    // 同步選單高亮
-                    navLinks.forEach(l => l.classList.remove('active'));
-                    panoLinks.forEach(l => l.classList.remove('active'));
-                    link.classList.add('active');
+                    openPanoLightbox(link.textContent.trim());
                 });
             });
 
             function closePanoLightbox() {
+                stopPanoPrefetch();
                 fpPanoLightbox.classList.remove('active');
                 document.body.classList.remove('lightbox-active');
                 document.body.style.overflow = '';
@@ -1997,12 +2165,33 @@
                     panoViewer.destroy();
                     panoViewer = null;
                 }
+                panoState.current = null;
+                panoState.pending = null;
+                panoState.loading = false;
+                fpPanoLoading.hidden = true;
+                panoFloors.forEach(f => f.link.classList.remove('active'));
             }
 
             fpPanoLightboxClose.addEventListener('click', closePanoLightbox);
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && fpPanoLightbox.classList.contains('active')) closePanoLightbox();
             });
+            // 測試 / 除錯用
+            window.__fpPano = { get viewer() { return panoViewer; }, state: panoState, floors: panoFloors, open: openPanoLightbox, go: goPanoFloor, step: stepPanoFloor, close: closePanoLightbox };
+            // ↑↓ / PageUp / PageDown 切換樓層（攔在 Pannellum 之前，避免變成上下轉動畫面）
+            const onPanoKey = (e) => {
+                if (!document.body.contains(fpPanoLightbox)) {   // 已用站內切頁離開這頁
+                    window.removeEventListener('keydown', onPanoKey, true);
+                    return;
+                }
+                if (!fpPanoLightbox.classList.contains('active')) return;
+                const dir = { ArrowUp: 1, PageUp: 1, ArrowDown: -1, PageDown: -1 }[e.key];
+                if (!dir) return;
+                e.preventDefault();
+                e.stopPropagation();
+                stepPanoFloor(dir);
+            };
+            window.addEventListener('keydown', onPanoKey, true);
 
 
             // ===== 懸浮立體流動光球 (Orb Background Effect) =====

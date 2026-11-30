@@ -2232,3 +2232,233 @@ body.fp-hotspot-debug .fp-hotspot-rect {
 body.fp-hotspot-debug .fp-hotspot-rect:active { cursor: grabbing; }
 body.fp-hotspot-debug .fp-hotspot-rect .rect-resize-handle { display: block; }
 
+/* =========================================================================
+   樓層環景：燈箱內的樓層切換面板、標題、載入狀態
+   尺寸用 em，跟著 .fp-pano-ui 的字級隨螢幕寬度縮放（1920 寬 = 16px）
+   ========================================================================= */
+#fpPanoLightbox .pnlm-load-box { display: none !important; }   /* 改用自己的載入提示 */
+#fpPanoLightbox .pnlm-fade-img { z-index: 3; }
+
+.fp-pano-ui {
+    font-size: clamp(13px, 0.8333vw, 30px);
+    font-family: var(--font-english-sans), var(--font-sans);
+    color: #FAFAF5;
+}
+
+/* 標題 */
+#fpPanoLightbox .fp-pano-title-overlay {
+    bottom: 2.6em;
+    left: 2.6em;
+}
+/* 標題後方的淡暗色襯底，亮色畫面上也看得清楚 */
+#fpPanoLightbox .fp-pano-title-overlay::before {
+    content: '';
+    position: absolute;
+    left: -2.6em;
+    bottom: -2.6em;
+    width: 36em;
+    height: 15em;
+    z-index: -1;
+    background: radial-gradient(ellipse at 0% 100%, rgba(6, 16, 6, 0.55) 0%, rgba(6, 16, 6, 0.25) 45%, rgba(6, 16, 6, 0) 72%);
+    pointer-events: none;
+}
+#fpPanoLightbox .fp-pano-title-overlay h2 {
+    font-family: var(--font-english-serif), serif;
+    font-size: 4.2em;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+}
+#fpPanoLightbox .fp-pano-title-overlay h2.is-changing { animation: fp-pano-title-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#fpPanoLightbox .fp-pano-title-overlay p {
+    font-size: 0.85em;
+    letter-spacing: 0.5em;
+    margin-top: 0.7em;
+}
+.fp-pano-hint {
+    margin-top: 1.1em;
+    font-family: var(--font-sans);
+    font-size: 0.82em;
+    letter-spacing: 0.12em;
+    color: rgba(250, 250, 245, 0.72);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.fp-pano-hint kbd {
+    display: inline-block;
+    min-width: 1.7em;
+    padding: 0.05em 0.35em;
+    margin: 0 0.12em;
+    border: 1px solid rgba(250, 250, 245, 0.45);
+    border-radius: 0.35em;
+    font-family: var(--font-english-sans), sans-serif;
+    font-size: 0.9em;
+    text-align: center;
+}
+
+/* 右側樓層面板（電梯按鈕） */
+.fp-pano-floors {
+    position: absolute;
+    right: 2em;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4em;
+    padding: 1em 0.7em;
+    border-radius: 1.6em;
+    background: rgba(16, 32, 14, 0.52);
+    border: 1px solid rgba(250, 250, 245, 0.16);
+    box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+    cursor: default;
+    animation: fp-pano-panel-in 0.7s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fp-pano-floors-title {
+    margin: 0 0 0.2em;
+    text-align: center;
+    font-family: var(--font-english-serif), serif;
+    font-size: 0.7em;
+    letter-spacing: 0.45em;
+    margin-right: -0.45em;
+    color: #E6C453;
+}
+.fp-pano-floors button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.fp-pano-floors button:focus-visible { outline: 2px solid #E6C453; outline-offset: 2px; }
+.fp-pano-step {
+    display: grid;
+    place-items: center;
+    height: 2.4em;
+    border-radius: 999px;
+    color: rgba(250, 250, 245, 0.85);
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+.fp-pano-step svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fp-pano-step:hover:not(:disabled) { background: rgba(250, 250, 245, 0.1); }
+.fp-pano-step:disabled { opacity: 0.25; cursor: default; }
+
+.fp-pano-floor-list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+}
+/* 樓層之間的直線 */
+.fp-pano-floor-list::before {
+    content: '';
+    position: absolute;
+    left: 1.55em;
+    top: 1.5em;
+    bottom: 1.5em;
+    width: 1px;
+    background: rgba(250, 250, 245, 0.22);
+}
+.fp-pano-floor {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85em;
+    width: 100%;
+    min-width: 8.2em;
+    height: 3em;
+    padding: 0 1.1em 0 1.15em;
+    border-radius: 999px;
+    text-align: left;
+    color: rgba(250, 250, 245, 0.78);
+    transition: background 0.3s ease, color 0.3s ease;
+}
+.fp-pano-floor:hover { background: rgba(250, 250, 245, 0.09); color: #FAFAF5; }
+.fp-pano-floor-dot {
+    position: relative;
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 50%;
+    border: 1.5px solid rgba(250, 250, 245, 0.7);
+    background: rgba(16, 32, 14, 0.9);
+    flex: none;
+    transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+.fp-pano-floor-label {
+    font-family: var(--font-english-serif), serif;
+    font-weight: 700;
+    font-size: 1.2em;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+.fp-pano-floor.is-active {
+    background: #E6C453;
+    color: #1F2E1B;
+}
+.fp-pano-floor.is-active .fp-pano-floor-dot {
+    background: #1F2E1B;
+    border-color: #1F2E1B;
+    transform: scale(1.1);
+}
+/* 載入中：在圓點外轉一圈 */
+.fp-pano-floor.is-loading .fp-pano-floor-dot::after {
+    content: '';
+    position: absolute;
+    inset: -0.45em;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-bottom-color: transparent;
+    animation: fp-pano-spin 0.8s linear infinite;
+}
+
+/* 第一次開啟時的載入提示 */
+.fp-pano-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2em;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, #1E3319 0%, #07140A 70%);
+    transition: opacity 0.6s ease;
+}
+.fp-pano-loading[hidden] { display: flex; opacity: 0; }
+.fp-pano-loading-ring {
+    width: 3.2em;
+    height: 3.2em;
+    border-radius: 50%;
+    border: 2px solid rgba(250, 250, 245, 0.18);
+    border-top-color: #E6C453;
+    animation: fp-pano-spin 1s linear infinite;
+}
+.fp-pano-loading-text {
+    font-family: var(--font-sans);
+    font-size: 0.95em;
+    letter-spacing: 0.3em;
+    color: rgba(250, 250, 245, 0.75);
+}
+
+@keyframes fp-pano-spin { to { transform: rotate(360deg); } }
+@keyframes fp-pano-panel-in { from { opacity: 0; transform: translate(1.5em, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+@keyframes fp-pano-title-in { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+    .fp-pano-floors { right: 0.8em; padding: 0.7em 0.45em; }
+    .fp-pano-floor { min-width: 0; padding: 0 0.8em; gap: 0.55em; }
+    .fp-pano-floor-list::before { left: 1.2em; }
+    .fp-pano-hint { display: none; }
+    #fpPanoLightbox .fp-pano-title-overlay h2 { font-size: 3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fp-pano-floors, #fpPanoLightbox .fp-pano-title-overlay h2.is-changing { animation: none; }
+}
