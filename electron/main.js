@@ -66,7 +66,9 @@ function startLocalServer() {
         '.webp': 'image/webp',
         '.gif': 'image/gif',
         '.svg': 'image/svg+xml',
-        '.ico': 'image/x-icon'
+        '.ico': 'image/x-icon',
+        '.wasm': 'application/wasm',
+        '.glb': 'model/gltf-binary'
       };
 
       res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });

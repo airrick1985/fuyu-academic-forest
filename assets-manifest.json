@@ -1,17 +1,17 @@
 {
-  "version": "1.0.123",
-  "timestamp": 1794228361457,
-  "generatedAt": "2026-11-09T12:46:01.457Z",
+  "version": "1.0.124",
+  "timestamp": 1796036061861,
+  "generatedAt": "2026-11-30T10:54:21.861Z",
   "assets": {
     "assets/.DS_Store": {
-      "hash": "df3df3017445",
+      "hash": "c45eabba790c",
       "size": 10244,
-      "mtime": 1790661641653.3442
+      "mtime": 1795845911183.7852
     },
     "assets/images/.DS_Store": {
-      "hash": "e670decc5a82",
-      "size": 8196,
-      "mtime": 1793789505446.2312
+      "hash": "33811419e188",
+      "size": 10244,
+      "mtime": 1796012262760.6545
     },
     "assets/images/360pano.webp": {
       "hash": "c6c3785fd4e1",
@@ -633,6 +633,11 @@
       "size": 2208592,
       "mtime": 1774543339148.1106
     },
+    "assets/images/layout/.DS_Store": {
+      "hash": "d65165279105",
+      "size": 6148,
+      "mtime": 1796012364159.766
+    },
     "assets/images/layout/1F.webp": {
       "hash": "d79d4f1032bd",
       "size": 587180,
@@ -679,9 +684,9 @@
       "mtime": 1784967640217.8027
     },
     "assets/images/layout/A7.webp": {
-      "hash": "c8621ddf2a78",
-      "size": 460154,
-      "mtime": 1775723381538.1826
+      "hash": "861cae2b0235",
+      "size": 489584,
+      "mtime": 1796012456834.961
     },
     "assets/images/layout/A8.webp": {
       "hash": "a33b987fd5a5",
@@ -743,6 +748,16 @@
       "size": 112856,
       "mtime": 1774585458700.3127
     },
+    "assets/models/README.md": {
+      "hash": "42e538b12dc7",
+      "size": 1316,
+      "mtime": 1796035347759.275
+    },
+    "assets/models/xuesen.glb": {
+      "hash": "f521a4447de3",
+      "size": 944728,
+      "mtime": 1796034547754.772
+    },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
       "size": 9954,
@@ -757,6 +772,41 @@
       "hash": "c9e9e3376c99",
       "size": 3732702,
       "mtime": 1774532222924.2942
+    },
+    "assets/vendor/three/LICENSE": {
+      "hash": "4c40a1ef6245",
+      "size": 1081,
+      "mtime": 1796030901079.26
+    },
+    "assets/vendor/three/addons/loaders/DRACOLoader.js": {
+      "hash": "4ceb4f14c15f",
+      "size": 13719,
+      "mtime": 1796030901081.9304
+    },
+    "assets/vendor/three/addons/loaders/GLTFLoader.js": {
+      "hash": "47a90ccd683a",
+      "size": 110293,
+      "mtime": 1796030901081.4045
+    },
+    "assets/vendor/three/addons/utils/BufferGeometryUtils.js": {
+      "hash": "669381049cca",
+      "size": 31788,
+      "mtime": 1796030901080.6113
+    },
+    "assets/vendor/three/draco/draco_decoder.wasm": {
+      "hash": "a680d927bed9",
+      "size": 192420,
+      "mtime": 1796030901082.9182
+    },
+    "assets/vendor/three/draco/draco_wasm_wrapper.js": {
+      "hash": "8bb2952d2ba7",
+      "size": 58456,
+      "mtime": 1796030901083.434
+    },
+    "assets/vendor/three/three.module.min.js": {
+      "hash": "08fd7545d13d",
+      "size": 691648,
+      "mtime": 1796030901084.3198
     },
     "css/brand.css": {
       "hash": "a3b499829337",
@@ -789,9 +839,9 @@
       "mtime": 1787298444739.5713
     },
     "css/google-map.css": {
-      "hash": "ddd6524ffd8a",
-      "size": 15282,
-      "mtime": 1787298520650.551
+      "hash": "45547323e16f",
+      "size": 24382,
+      "mtime": 1796031085829.3823
     },
     "css/hero.css": {
       "hash": "c3625a4385b8",
@@ -858,15 +908,20 @@
       "size": 2718,
       "mtime": 1774155032212.1345
     },
+    "js/google-map.js": {
+      "hash": "81ef4db4e060",
+      "size": 65400,
+      "mtime": 1796035263587.9006
+    },
     "js/pwa-register.js": {
       "hash": "f2457cf903ca",
       "size": 14508,
       "mtime": 1776234442471.6812
     },
     "js/spa-router.js": {
-      "hash": "3bd02197ad09",
-      "size": 14858,
-      "mtime": 1787658408568.0427
+      "hash": "9fa6065c9c61",
+      "size": 14541,
+      "mtime": 1796031140661.8062
     },
     "js/topbar.js": {
       "hash": "3551b3f3cd46",
