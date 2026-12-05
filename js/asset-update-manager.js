@@ -231,26 +231,8 @@ if (typeof window.AssetUpdateManager === 'undefined') {
    * 計算基礎路徑（用於 GitHub Pages 子路徑）
    */
   getBasePath() {
-    let basePath = window.location.pathname;
-
-    // 移除尾部斜槓
-    if (basePath.endsWith('/')) {
-      basePath = basePath.slice(0, -1);
-    }
-
-    // 移除 HTML 文件名（如果有）
-    if (basePath.includes('.html')) {
-      basePath = basePath.substring(0, basePath.lastIndexOf('/'));
-    }
-
-    // 對於根路徑，根據環境判斷
-    // Electron 環境（localhost）使用空路徑，Web 使用 /fuyu-academic-forest
-    if (basePath === '') {
-      const isElectron = window.isElectron === true || window.location.hostname === 'localhost';
-      return isElectron ? '' : '/fuyu-academic-forest';
-    }
-
-    return basePath;
+    const manifest = new URL(this.manifestUrl, document.baseURI);
+    return manifest.pathname.slice(0, manifest.pathname.lastIndexOf('/'));
   }
 
   /**

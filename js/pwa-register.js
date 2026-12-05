@@ -271,32 +271,7 @@ if ('serviceWorker' in navigator) {
             if (typeof AssetUpdateManager !== 'undefined') {
               console.log('[PWA] 初始化資源更新管理器...');
 
-              // 動態計算清單 URL（考慮 GitHub Pages 子路徑）
-              // 方法：使用 window.location 計算基礎路徑
-              let basePath = window.location.pathname;
-
-              // 移除尾部斜槓
-              if (basePath.endsWith('/')) {
-                basePath = basePath.slice(0, -1);
-              }
-
-              // 移除 HTML 文件名（如果有）
-              if (basePath.includes('.html')) {
-                basePath = basePath.substring(0, basePath.lastIndexOf('/'));
-              }
-
-              // 對於根路徑，根據環境判斷
-              // Electron 環境（localhost）使用空路徑，Web 使用 /fuyu-academic-forest
-              if (basePath === '') {
-                // 檢測是否在 Electron 環境中
-                const isElectron = window.isElectron === true || window.location.hostname === 'localhost';
-                basePath = isElectron ? '' : '/fuyu-academic-forest';
-              }
-
-              const manifestUrl = basePath + '/assets-manifest.json';
-              console.log('[PWA] 計算基礎路徑:', basePath);
-              console.log('[PWA] 清單 URL:', manifestUrl);
-              console.log('[PWA] 當前 pathname:', window.location.pathname);
+              const manifestUrl = new URL('assets-manifest.json', registration.scope).pathname;
 
               window.assetUpdateManager = new AssetUpdateManager({
                 manifestUrl: manifestUrl,
