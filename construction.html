@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="app-version" content="1.0.6">
     <script>
-      if (!window.location.hostname.includes('localhost') && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('pages.dev')) {
+      if (window.location.protocol !== 'file:' && !window.location.hostname.includes('localhost') && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('pages.dev')) {
         document.write('<base href="/fuyu-academic-forest/">');
       }
     </script>
@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="css/variables.css?v=1.0.7">
     <link rel="stylesheet" href="css/global.css?v=1.0.7">
     <link rel="stylesheet" href="css/topbar.css?v=1.0.7">
-    <link rel="stylesheet" href="css/construction.css?v=1.0.7">
+    <link rel="stylesheet" href="css/construction.css?v=1.0.8">
     <!-- PWA Update Loading Screen -->
     <style id="pwa-loading-style">
       #pwa-loading-overlay {
@@ -135,7 +135,8 @@
             <!-- 免責聲明（限定於展示區，不遮擋左側功能列） -->
             <div class="con-disclaimer">
                 <span class="con-disclaimer-icon">※</span>
-                <span class="con-disclaimer-text">以上工法圖片為 <strong>3D 示意</strong>，僅供參考，實際依施工圖面為準；地質安心內容依據本基地地基調查報告書。</span>
+                <span class="con-disclaimer-text water-disclaimer">設備與供水路徑為示意，實際配置依施工圖面為準。</span>
+                <span class="con-disclaimer-text default-disclaimer">以上工法圖片為 <strong>3D 示意</strong>，僅供參考，實際依施工圖面為準；地質安心內容依據本基地地基調查報告書。</span>
             </div>
         </div>
     </main>
@@ -371,6 +372,20 @@
                         'EMS 電能管理系統：預約尖離峰充電享便宜費率、充電狀態即時監控、自動計費免人工抄表。',
                         '彈性擴充：住戶有充電需求時再安裝付費，未來每一個車位都能充得到電。'
                     ]
+                },
+                {
+                    id: 'water-system',
+                    title: '淨水設備系統',
+                    category: 'water',
+                    categoryLabel: '淨水設備',
+                    customType: 'water',
+                    subtitle: 'WATER TREATMENT SYSTEM',
+                    description: '自來水進入社區後，先經過兩道處理，再送往各戶。',
+                    steps: [
+                        '<strong>反洗過濾設備</strong>：不鏽鋼濾網孔徑 0.1 mm，攔截進水夾帶的泥砂；依設定週期自動反洗，以水流沖出積在濾網上的雜質。',
+                        '<strong>軟水設備</strong>：樹脂以鈉離子交換水中的鈣、鎂離子，減少龍頭、玻璃及加熱設備上的水垢；控制器記錄用水量，適時自動再生。',
+                        '<strong>儲水供應</strong>：處理後的水從地下蓄水池送往屋頂水塔，再供應各戶。'
+                    ]
                 }
             ];
 
@@ -401,9 +416,13 @@
             // ===== 初始化 =====
             function init() {
                 buildNavList();
-                loadMethodImage(methods[0], imgFront, true);
-                updateInfoPanel(methods[0], false);
-                updateStepIndicator(0);
+                if (location.hash === '#water-system') {
+                    currentIndex = methods.findIndex(method => method.id === 'water-system');
+                    updateNavActive(currentIndex);
+                }
+                loadMethodImage(methods[currentIndex], imgFront, true);
+                updateInfoPanel(methods[currentIndex]);
+                updateStepIndicator(currentIndex);
                 stepTotal.textContent = `/ ${String(methods.length).padStart(2, '0')}`;
 
                 // 預載相鄰圖片
@@ -422,7 +441,8 @@
                     geology: { zh: '地質安心', en: 'GEOLOGY' },
                     waterproof: { zh: '防水工法', en: 'WATERPROOF' },
                     structure: { zh: '結構工法', en: 'STRUCTURE' },
-                    smart: { zh: '智慧設備', en: 'SMART SYSTEM' }
+                    smart: { zh: '智慧設備', en: 'SMART SYSTEM' },
+                    water: { zh: '淨水設備', en: 'WATER SYSTEM' }
                 };
 
                 methods.forEach((m, i) => {
@@ -624,6 +644,17 @@
 
             // ===== 載入圖片到圖層 =====
             function loadMethodImage(method, layer, isEntrance) {
+                const isWater = method.customType === 'water';
+                conDisplay.classList.toggle('show-water', isWater);
+                if (isWater) {
+                    const frame = document.createElement('iframe');
+                    frame.className = 'water-frame';
+                    frame.title = method.title;
+                    frame.src = 'assets/water-system/slides.html';
+                    layer.replaceChildren(frame);
+                    zoomHint.style.display = 'none';
+                    return;
+                }
                 // 專屬版面（非單張圖片）
                 if (method.customType === 'ems') {
                     if (isEntrance) layer.classList.add('entrance');
@@ -659,17 +690,18 @@
 
             // ===== 更新說明面板 =====
             function updateInfoPanel(method, animated) {
+                infoContent.scrollTop = 0;
                 categoryBadge.textContent = method.categoryLabel;
                 categoryBadge.dataset.cat = method.category;
                 infoTitle.textContent = method.title;
                 infoSubtitle.textContent = method.subtitle;
 
-                if (method.isStepList && method.steps) {
+                let descHtml = method.description ? `<p>${method.description}</p>` : '';
+                if (method.steps) {
                     const stepsHtml = method.steps.map(s => `<li>${s}</li>`).join('');
-                    infoDesc.innerHTML = `<ol class="con-step-list">${stepsHtml}</ol>`;
-                } else {
-                    infoDesc.innerHTML = `<p>${method.description}</p>`;
+                    descHtml += `<ol class="con-step-list">${stepsHtml}</ol>`;
                 }
+                infoDesc.innerHTML = descHtml;
             }
 
             // ===== 更新導航列 Active =====

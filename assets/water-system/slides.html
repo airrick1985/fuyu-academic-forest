@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>富宇學森｜淨水設備系統</title>
+<script>
+if (window.top === window.self) location.replace('../../construction.html#water-system');
+</script>
+<link rel="stylesheet" href="../../css/variables.css">
+<link rel="stylesheet" href="presentation.css">
+</head>
+<body>
+<!-- Keep the original equipment photographs; mask only the printed marks in the layout. -->
+<svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="filter-photo" viewBox="0 0 503 853">
+      <image href="filter.png" width="503" height="853"/>
+      <svg x="248" y="237" width="88" height="44" viewBox="248 300 88 44"><image href="filter.png" width="503" height="853"/></svg>
+    </symbol>
+    <symbol id="softener-photo" viewBox="0 0 224 497">
+      <image href="softener.jpg" width="224" height="497"/>
+      <svg x="96" y="365" width="35" height="15" viewBox="96 382 35 15"><image href="softener.jpg" width="224" height="497"/></svg>
+    </symbol>
+    <radialGradient id="bead" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#f6dfae"/>
+      <stop offset=".55" stop-color="#d9a957"/>
+      <stop offset="1" stop-color="#a87a35"/>
+    </radialGradient>
+    <linearGradient id="resin-bed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef8f8"/>
+      <stop offset="1" stop-color="#d4eef0"/>
+    </linearGradient>
+    <linearGradient id="pool-water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color: var(--water-hi)"/>
+      <stop offset="1" style="stop-color: var(--water-lo)"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<main class="deck">
+  <div class="journey">
+    <div class="ground" aria-hidden="true"></div>
+
+    <!-- 管線由 presentation.js 依實際版面計算：自來水 → ① → ② → 蓄水池 → 揚水 → 屋頂水塔 -->
+    <svg class="pipeline" aria-hidden="true">
+      <path class="pipe-shell" data-pipe/>
+      <path class="pipe-water" data-pipe/>
+      <path class="pipe-drops" data-pipe/>
+      <path class="pipe-pulse" data-pipe/>
+      <path class="pipe-shell branch" data-branch/>
+      <path class="pipe-water branch" data-branch/>
+      <path class="pipe-drops branch" data-branch/>
+    </svg>
+
+    <div class="scene">
+      <div class="stations">
+        <figure class="stage" id="stage-filter" data-station>
+          <span class="glow" aria-hidden="true"></span>
+          <div class="source"><span class="source-dot"><span class="glow"></span></span><span class="source-label">自來水進水</span></div>
+          <figcaption><span class="stage-num">1</span>反洗過濾設備<small>BACKWASH FILTER</small></figcaption>
+          <div class="stage-body">
+            <svg class="unit" role="img" aria-label="反洗過濾設備外觀" viewBox="0 0 503 853"><use href="#filter-photo"/></svg>
+            <svg class="cutaway" viewBox="0 0 490 435" role="img" aria-label="反洗設備剖面，動態光點沿藍色箭頭標示水流方向">
+              <image href="cutaway.jpg" width="490" height="435"/>
+              <g class="tracers" fill="none" stroke="#e5ffff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 19">
+                <path d="M317 79 Q344 79 346 116 M420 73 Q439 86 431 115"/>
+                <path d="M370 273 Q389 296 357 319 M410 254 Q392 284 422 302 M369 345 Q382 376 351 393 M407 337 Q393 369 421 387"/>
+              </g>
+            </svg>
+          </div>
+          <ul class="chips"><li>不鏽鋼濾網 0.1 mm</li><li>定期自動反洗</li></ul>
+        </figure>
+
+        <figure class="stage" id="stage-soft" data-station>
+          <span class="glow" aria-hidden="true"></span>
+          <figcaption><span class="stage-num">2</span>軟水設備<small>WATER SOFTENER</small></figcaption>
+          <div class="stage-body">
+            <svg class="unit tank" role="img" aria-label="軟水設備外觀" viewBox="0 0 224 497"><use href="#softener-photo"/></svg>
+            <svg class="ion" viewBox="0 0 300 250" role="img" aria-label="離子交換示意：鈣、鎂離子被樹脂吸附，釋出鈉離子">
+              <g class="ion-pipes" fill="none" stroke-linecap="round">
+                <path class="ink" d="M14 46 H122" stroke-width="7"/>
+                <path class="water" d="M14 46 H122" stroke-width="4"/>
+                <path class="ink" d="M178 216 H288" stroke-width="7"/>
+                <path class="water" d="M178 216 H288" stroke-width="4"/>
+              </g>
+              <rect class="ink" x="112" y="24" width="76" height="208" rx="22" fill="url(#resin-bed)" stroke-opacity=".5" stroke-width="1.5"/>
+              <g fill="url(#bead)">
+                <circle cx="132" cy="68" r="9"/><circle cx="150" cy="68" r="9"/><circle cx="168" cy="68" r="9"/>
+                <circle cx="141" cy="90" r="9"/><circle cx="159" cy="90" r="9"/>
+                <circle cx="132" cy="112" r="9"/><circle cx="150" cy="112" r="9"/><circle cx="168" cy="112" r="9"/>
+                <circle cx="141" cy="134" r="9"/><circle cx="159" cy="134" r="9"/>
+                <circle cx="132" cy="156" r="9"/><circle cx="150" cy="156" r="9"/><circle cx="168" cy="156" r="9"/>
+                <circle cx="141" cy="178" r="9"/><circle cx="159" cy="178" r="9"/>
+                <circle cx="132" cy="200" r="9"/><circle cx="150" cy="200" r="9"/><circle cx="168" cy="200" r="9"/>
+              </g>
+              <!-- 硬水離子：進入樹脂床後被吸附 -->
+              <g class="hard">
+                <circle r="5" style="--bx:132px;--by:79px;--d:0s"/>
+                <circle r="5" style="--bx:168px;--by:101px;--d:-1s"/>
+                <circle r="5" style="--bx:141px;--by:145px;--d:-2s"/>
+                <circle r="5" style="--bx:159px;--by:123px;--d:-3s"/>
+                <circle r="5" style="--bx:150px;--by:167px;--d:-4s"/>
+                <circle r="5" style="--bx:132px;--by:189px;--d:-5s"/>
+              </g>
+              <!-- 鈉離子：由樹脂釋出，隨軟水流出 -->
+              <g class="na">
+                <circle r="3.6" style="--bx:141px;--by:68px;--d:0s"/>
+                <circle r="3.6" style="--bx:159px;--by:112px;--d:-1s"/>
+                <circle r="3.6" style="--bx:132px;--by:134px;--d:-2s"/>
+                <circle r="3.6" style="--bx:168px;--by:134px;--d:-3s"/>
+                <circle r="3.6" style="--bx:141px;--by:156px;--d:-4s"/>
+                <circle r="3.6" style="--bx:159px;--by:200px;--d:-5s"/>
+              </g>
+              <g class="ion-labels">
+                <circle cx="20" cy="18" r="5" fill="#e07a45"/>
+                <text x="30" y="23">Ca²⁺ Mg²⁺</text>
+                <text class="sub" x="20" y="74">硬水</text>
+                <circle cx="206" cy="186" r="3.6" fill="#47bccb"/>
+                <text x="214" y="191">Na⁺</text>
+                <text class="sub" x="212" y="244">軟水</text>
+                <text class="sub resin" x="196" y="128">樹脂</text>
+              </g>
+            </svg>
+          </div>
+          <ul class="chips"><li>鈉離子交換</li><li>減少水垢</li></ul>
+        </figure>
+      </div>
+
+      <div class="tower" id="tower">
+        <div class="tower-title"><span class="stage-num">3</span>儲水供應<small>STORAGE &amp; SUPPLY</small></div>
+        <div class="building">
+          <img src="building.webp" alt="富宇學森建築外觀" width="664" height="1278">
+          <div class="sheen" aria-hidden="true"><span class="sheen-band"></span></div>
+          <span class="tag supply-tag">供應各戶</span>
+        </div>
+        <div class="roof-tank" data-station>
+          <span class="tag">屋頂水塔</span>
+          <svg class="tank-icon" viewBox="0 0 44 34" aria-hidden="true">
+            <rect class="ink" x="2" y="3" width="40" height="28" rx="7" fill="white" stroke-width="2"/>
+            <clipPath id="tank-clip"><rect x="3" y="4" width="38" height="26" rx="6"/></clipPath>
+            <g clip-path="url(#tank-clip)">
+              <path class="tank-wave" d="M-40 16 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V34 H-40 Z" fill="url(#pool-water)"/>
+            </g>
+          </svg>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+        <div class="cistern" data-station>
+          <span class="glow" aria-hidden="true"></span>
+          <svg class="pool" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+            <path class="pool-wave back" d="M0 18 q12.5 -6 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V60 H0 Z" opacity=".6"/>
+            <path class="pool-wave" d="M0 22 q12.5 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V60 H0 Z" fill="url(#pool-water)"/>
+          </svg>
+          <span class="cistern-label">地下蓄水池</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="motion" type="button" aria-pressed="false"><span class="motion-icon" aria-hidden="true"></span><span class="motion-text">暫停水流動畫</span></button>
+  </div>
+</main>
+<script src="presentation.js"></script>
+</body>
+</html>

@@ -1,12 +1,12 @@
 {
-  "version": "1.0.125",
-  "timestamp": 1796037778705,
-  "generatedAt": "2026-11-30T11:22:58.705Z",
+  "version": "1.0.126",
+  "timestamp": 1796441725589,
+  "generatedAt": "2026-12-05T03:35:25.589Z",
   "assets": {
     "assets/.DS_Store": {
-      "hash": "c45eabba790c",
+      "hash": "959f22cff2e4",
       "size": 10244,
-      "mtime": 1795845911183.7852
+      "mtime": 1796369197826.7002
     },
     "assets/images/.DS_Store": {
       "hash": "33811419e188",
@@ -808,6 +808,46 @@
       "size": 691648,
       "mtime": 1796030901084.3198
     },
+    "assets/water-system/building.webp": {
+      "hash": "9f1abbe2d343",
+      "size": 93352,
+      "mtime": 1796440020492.096
+    },
+    "assets/water-system/cutaway.jpg": {
+      "hash": "79f0c3484a9e",
+      "size": 25071,
+      "mtime": 1796367957803.293
+    },
+    "assets/water-system/filter.png": {
+      "hash": "4436cab376d8",
+      "size": 214727,
+      "mtime": 1796367957827.0706
+    },
+    "assets/water-system/index.html": {
+      "hash": "0f945d89d69d",
+      "size": 438,
+      "mtime": 1796369518742.7742
+    },
+    "assets/water-system/presentation.css": {
+      "hash": "6e7eb2a81bf2",
+      "size": 12677,
+      "mtime": 1796440790540.4424
+    },
+    "assets/water-system/presentation.js": {
+      "hash": "d1ed5f866cd7",
+      "size": 7350,
+      "mtime": 1796440452413.3547
+    },
+    "assets/water-system/slides.html": {
+      "hash": "4ec4364751cb",
+      "size": 9137,
+      "mtime": 1796440799902.1904
+    },
+    "assets/water-system/softener.jpg": {
+      "hash": "082aa182fdc7",
+      "size": 8510,
+      "mtime": 1796367957803.6543
+    },
     "css/brand.css": {
       "hash": "a3b499829337",
       "size": 3353,
@@ -819,9 +859,9 @@
       "mtime": 1774585644211.4097
     },
     "css/construction.css": {
-      "hash": "27955a7e12fc",
-      "size": 30440,
-      "mtime": 1787298525790.227
+      "hash": "7ad6005eb904",
+      "size": 31518,
+      "mtime": 1796373813692.0586
     },
     "css/exterior-3d.css": {
       "hash": "235b334acc7f",
@@ -889,9 +929,9 @@
       "mtime": 1775980782281.468
     },
     "js/asset-update-manager.js": {
-      "hash": "b55fb95ef7e2",
-      "size": 13751,
-      "mtime": 1776234463578.9224
+      "hash": "d7e89d0f26cb",
+      "size": 13243,
+      "mtime": 1796369518743.6484
     },
     "js/birds.js": {
       "hash": "5eea9680646d",
@@ -914,9 +954,9 @@
       "mtime": 1796035263587.9006
     },
     "js/pwa-register.js": {
-      "hash": "f2457cf903ca",
-      "size": 14508,
-      "mtime": 1776234442471.6812
+      "hash": "91bbc303b6c0",
+      "size": 13324,
+      "mtime": 1796369518743.4385
     },
     "js/spa-router.js": {
       "hash": "9fa6065c9c61",

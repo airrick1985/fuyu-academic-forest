@@ -1,0 +1,269 @@
+/* 建案配色與建物外觀參數：移植到其他建案時只改這一段 */
+:root {
+    --ink: #334537;              /* 內文 */
+    --muted: #8a9a8c;            /* 英文小標 */
+    --sub: #6b7d6e;              /* 圖內次要文字 */
+    --primary: #216575;          /* 管線外殼、編號、線條 */
+    --num-bg: var(--primary);
+    --aqua: #4fb8c4;
+    --pipe-water: #a6e3e8;
+    --pulse-glow: #7fe3ec;
+    --glow-ring: #7fd3dc;
+    --glow-rgb: 79 184 196;
+    --sheen-rgb: 140 232 242;
+    --chip-bg: #ecf6f5;
+    --tag-bg: #193b35eb;
+    --tag-accent: #8fe3ea;
+    --ground-rgb: 51 69 55;
+    --card-shadow: 0 1px 2px rgb(28 48 40 / 8%), 0 12px 32px rgb(28 48 40 / 12%);
+    --card-border: 0 solid transparent;
+    --water-hi: #8fdce3;
+    --water-lo: #2b8796;
+    --pool-back: #9fe0e6;
+    --focus: #88682e;
+    --building-ar: 0.5196;       /* building.webp 寬 ÷ 高 */
+    --roof-at: 0.235;            /* 建物左緣屋頂線距頂端的高度比例（屋頂水塔位置） */
+    --sink: 0.045;               /* 建物底部淡出段沉入地面線以下的比例 */
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; color: var(--ink); font-family: var(--font-sans); }
+.definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+.deck { margin: 0; min-height: 0; container-type: size; overflow-y: auto; overflow-x: hidden; }
+figure { margin: 0; }
+
+/* ==========================================================
+   版面：左側 ①② 設備卡上下排列，右側 ③ 建物；地面線以下為地下蓄水池。
+   尺寸以展示區（.deck）換算；--h 為設備圖高度。
+   ========================================================== */
+.journey {
+    --pad: clamp(14px, 2.6cqmin, 30px);
+    --under: clamp(84px, 15cqh, 140px);
+    --lane: clamp(26px, 3.6cqw, 44px);
+    --gap: clamp(58px, 7cqw, 104px);
+    --crown: clamp(48px, 8cqh, 80px);
+    --bh: min(calc(100cqh - var(--under) - var(--crown) - var(--pad)), calc(36cqw / var(--building-ar)));
+    --bw: calc(var(--bh) * var(--building-ar));
+    --colw: calc(100cqw - 2 * var(--pad) - var(--lane) - var(--gap) - var(--bw));
+    --h: min(calc((var(--colw) - 56px) / 1.66), calc((100cqh - var(--pad) - var(--under) - 262px) / 2), 330px);
+    position: relative; height: 100%; overflow: hidden;
+}
+
+/* 地面線與地下剖面 */
+.ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: var(--under);
+    border-top: 1.5px solid rgb(var(--ground-rgb) / 32%);
+    background:
+        repeating-linear-gradient(135deg, rgb(var(--ground-rgb) / 5%) 0 1px, transparent 1px 8px),
+        linear-gradient(rgb(var(--ground-rgb) / 11%), rgb(var(--ground-rgb) / 2%));
+}
+
+.pipeline {
+    position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1;
+    fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.pipe-shell { stroke: var(--primary); stroke-width: 8; }
+.pipe-water { stroke: var(--pipe-water); stroke-width: 4.5; }
+.pipe-drops { stroke: white; stroke-width: 2.6; stroke-dasharray: 1.5 15; animation: drops .75s linear infinite; }
+.pipe-pulse {
+    stroke: #f2ffff; stroke-width: 4.5; opacity: 0;
+    filter: drop-shadow(0 0 4px var(--pulse-glow)) drop-shadow(0 0 10px rgb(var(--glow-rgb) / 70%));
+}
+@keyframes drops { to { stroke-dashoffset: -16.5; } }
+
+.scene {
+    position: absolute; z-index: 2;
+    inset: var(--pad) var(--pad) var(--under) var(--pad);
+    display: flex; align-items: flex-end; justify-content: center;
+}
+
+/* ===== ①② 設備卡 ===== */
+.stations {
+    align-self: stretch; margin-left: var(--lane);
+    width: calc(var(--h) * 1.66 + 56px);
+    display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 2.4cqh, 26px);
+    padding: 36px 0 12px;   /* 上方留給頁面左上角的學森標誌 */
+}
+/* 起點：自來水由左側管線進入 ① */
+.source {
+    position: absolute; z-index: 1; top: 6px; left: calc(var(--lane) * -0.5 - 7px);
+}
+.source-label {
+    position: absolute; right: calc(100% + 7px); top: 0;
+    writing-mode: vertical-rl; white-space: nowrap;
+    font-size: 13px; letter-spacing: .3em; color: var(--primary); font-weight: 600;
+}
+.source-dot {
+    position: relative; display: block; width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e6fbfc, var(--aqua));
+    box-shadow: 0 0 0 3px white, 0 0 0 4.5px var(--primary);
+}
+.source-dot .glow { border-radius: 50%; inset: -7px; }
+
+.stage {
+    position: relative; background: white; border-radius: 14px; border: var(--card-border);
+    padding: 12px 18px 14px;
+    box-shadow: var(--card-shadow);
+    animation: rise .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+.stage + .stage { animation-delay: .12s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.stage figcaption, .tower-title {
+    display: flex; align-items: center; gap: .5em;
+    font-size: clamp(15px, 1.7cqw, 20px); font-weight: 600; letter-spacing: .06em; white-space: nowrap;
+}
+.stage figcaption small, .tower-title small {
+    margin-left: auto; padding-left: 1em;
+    font: 500 10px/1 var(--font-english-sans, sans-serif); letter-spacing: .18em; color: var(--muted);
+}
+.stage-num {
+    display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%;
+    background: var(--num-bg); color: white; font-size: .78em; letter-spacing: 0;
+}
+.stage-body {
+    height: var(--h); margin: 10px 0;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+}
+.stage-body svg { display: block; height: 100%; width: auto; }
+.unit { aspect-ratio: 503 / 853; }
+.unit.tank { aspect-ratio: 224 / 497; }
+.cutaway { aspect-ratio: 490 / 435; height: 92% !important; border-radius: 6px; }
+.ion { aspect-ratio: 300 / 250; overflow: visible; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips li {
+    font-size: 12px; letter-spacing: .04em; color: var(--primary);
+    background: var(--chip-bg); border-radius: 999px; padding: 4px 10px;
+}
+
+/* 水流經過時的亮框（presentation.js 依水流脈衝時間觸發） */
+.glow {
+    position: absolute; inset: -4px; border-radius: 17px; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 2px var(--glow-ring), 0 0 26px 6px rgb(var(--glow-rgb) / 42%);
+}
+
+/* 剖面圖光點 */
+.tracers { animation: backwash-flow 1s linear infinite; }
+@keyframes backwash-flow { to { stroke-dashoffset: -21; } }
+
+/* 離子交換 */
+.ion .ink { stroke: var(--primary); }
+.ion .water { stroke: var(--pipe-water); }
+.ion-labels text { font: 600 17px var(--font-english-sans, sans-serif); fill: var(--ink); }
+.ion-labels text.sub { font: 500 16px var(--font-sans); fill: var(--sub); letter-spacing: .08em; }
+.ion-labels text.resin { fill: #a07a3a; }
+.hard circle { fill: #e07a45; stroke: white; stroke-width: 1.5; animation: hard-ion 6s linear infinite var(--d); opacity: 0; }
+.na circle { fill: #47bccb; stroke: white; stroke-width: 1.2; animation: na-ion 6s linear infinite var(--d); opacity: 0; }
+@keyframes hard-ion {
+    0% { transform: translate(14px, 46px); opacity: 0; }
+    6% { opacity: 1; }
+    30% { transform: translate(120px, 46px); }
+    48%, 86% { transform: translate(var(--bx), var(--by)); opacity: 1; }
+    100% { transform: translate(var(--bx), var(--by)); opacity: 0; }
+}
+@keyframes na-ion {
+    0%, 47% { transform: translate(var(--bx), var(--by)); opacity: 0; }
+    53% { transform: translate(var(--bx), var(--by)); opacity: 1; }
+    74% { transform: translate(180px, 216px); }
+    94% { transform: translate(286px, 216px); opacity: 1; }
+    100% { transform: translate(292px, 216px); opacity: 0; }
+}
+
+/* ===== ③ 建物、屋頂水塔、地下蓄水池 ===== */
+.tower {
+    position: relative; flex: none; margin-left: var(--gap);
+    width: var(--bw); height: calc(var(--bh) + var(--crown));
+}
+.tower-title {
+    position: absolute; right: 0; top: 0; z-index: 2;
+    background: white; padding: .4em .8em; border-radius: 10px;
+    border: var(--card-border); box-shadow: var(--card-shadow);
+    animation: rise .9s .24s cubic-bezier(.2, .7, .2, 1) both;
+}
+.tower-title small { display: none; }
+.building { position: absolute; left: 0; bottom: calc(var(--bh) * var(--sink) * -1); width: 100%; height: var(--bh); }
+.building img { display: block; width: 100%; height: 100%; }
+.tower::after { /* 地面接觸陰影 */
+    content: ''; position: absolute; left: -4%; right: -4%; bottom: -7px; height: 16px; z-index: -1;
+    background: radial-gradient(closest-side, rgb(var(--ground-rgb) / 24%), transparent);
+}
+
+/* 水由屋頂往下供應：沿建物輪廓往下掃過的水光 */
+.sheen {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen;
+    -webkit-mask: url(building.webp) center / 100% 100% no-repeat;
+    mask: url(building.webp) center / 100% 100% no-repeat;
+}
+.sheen-band {
+    position: absolute; left: 0; right: 0; top: 0; height: 38%; opacity: 0;
+    transform: translateY(-100%);
+    background: linear-gradient(transparent, rgb(var(--sheen-rgb) / 16%) 40%, rgb(var(--sheen-rgb) / 42%) 76%,
+        rgb(225 250 253 / 62%) 88%, rgb(var(--sheen-rgb) / 18%) 96%, transparent);
+}
+
+.tag {
+    position: absolute; white-space: nowrap; color: white; background: var(--tag-bg);
+    padding: .38em .7em; border-radius: 4px;
+    font-size: clamp(11px, 1.2cqw, 14px); letter-spacing: .08em;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+.supply-tag { left: 6%; top: 52%; }
+.supply-tag::after { content: ' ↓'; color: var(--tag-accent); }
+
+.roof-tank {
+    position: absolute; z-index: 1;
+    left: calc(var(--gap) * -0.5); bottom: calc(var(--bh) * (1 - var(--roof-at) - var(--sink)));
+    width: 44px; height: 34px; margin-left: -22px;
+}
+.tank-icon .ink { stroke: var(--primary); }
+.tank-icon { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 18%)); }
+.roof-tank .tag { bottom: calc(100% + 8px); left: 50%; transform: translateX(-30%); }
+.roof-tank .glow { border-radius: 10px; inset: -3px; }
+.tank-wave { animation: wave-x 2.4s linear infinite; }
+@keyframes wave-x { to { transform: translateX(20px); } }
+
+.cistern {
+    position: absolute; top: calc(100% + clamp(12px, 2cqh, 18px));
+    left: calc(var(--gap) * -0.5 - 26px); right: 6%;
+    height: calc(var(--under) * 0.56);
+    border: 2px solid var(--primary); border-radius: 12px; background: rgb(255 255 255 / 55%);
+    overflow: hidden;
+}
+.cistern .glow { inset: 0; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--glow-ring), inset 0 0 22px 4px rgb(var(--sheen-rgb) / 60%); }
+.pool-wave.back { fill: var(--pool-back); }
+.pool { position: absolute; inset: 0; width: 200%; height: 100%; }
+.pool-wave { animation: pool-x 7s linear infinite; }
+.pool-wave.back { animation-duration: 11s; animation-direction: reverse; }
+@keyframes pool-x { to { transform: translateX(-50px); } }
+.cistern-label {
+    position: absolute; left: 0; right: 0; bottom: 16%; text-align: center;
+    color: white; font-size: clamp(12px, 1.3cqw, 15px); font-weight: 600; letter-spacing: .16em;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+}
+
+/* ===== 動畫控制 ===== */
+#motion {
+    position: absolute; z-index: 3; left: var(--pad); bottom: 10px;
+    display: inline-flex; align-items: center; gap: 6px;
+    appearance: none; cursor: pointer; font: inherit; font-size: 12px; color: var(--primary);
+    background: rgb(255 255 255 / 85%); border: 1px solid rgb(var(--glow-rgb) / 45%); border-radius: 16px; padding: 5px 12px;
+}
+.motion-icon { width: 8px; height: 9px; border-left: 2.5px solid currentColor; border-right: 2.5px solid currentColor; }
+.paused .motion-icon { border: 0; border-left: 8px solid currentColor; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .stage, .tower-title { animation: none; } }
+
+/* ===== 窄螢幕：改為直向排列，展示區內上下捲動 ===== */
+@container (max-width: 560px) {
+    .journey {
+        --under: 96px; --lane: 30px; --gap: 44px; --crown: 52px;
+        --h: calc((100cqw - 2 * var(--pad) - var(--lane) - 56px) / 1.66);
+        --bw: min(56cqw, 300px); --bh: calc(var(--bw) / var(--building-ar));
+        height: auto; padding-bottom: var(--under);
+    }
+    .scene { position: relative; inset: auto; flex-direction: column; align-items: stretch; padding: var(--pad) var(--pad) 0; }
+    .stations { width: auto; padding-top: 58px; }
+    .tower { margin: 24px auto 0; }
+    .tower-title { right: auto; left: 50%; translate: -50% 0; }
+}

@@ -21,3 +21,6 @@ ignore/
 
 # 本機安裝的 Claude skills（不發布）
 .claude/skills/
+
+# 淨水設備原始資料（不上線）
+assets/water-system/*.pdf

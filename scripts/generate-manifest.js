@@ -31,6 +31,7 @@ const CONFIG = {
   ],
   // 排除的文件模式
   excludePatterns: [
+    /^assets\/water-system\/富宇學森-淨水設備系統\.pdf$/,
     /node_modules/,
     /\.git/,
     /dist/,

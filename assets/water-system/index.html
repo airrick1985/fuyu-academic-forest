@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>富宇學森｜淨水設備系統</title>
+<script>
+    // Some preview servers serve this index at a directory URL without a trailing slash.
+    const entry = new URL(location.href);
+    if (entry.pathname.endsWith('/water-system')) entry.pathname += '/';
+    location.replace(new URL('slides.html' + entry.search + entry.hash, entry));
+</script>
+</head>
+</html>
