@@ -1,7 +1,7 @@
 {
-  "version": "1.0.126",
-  "timestamp": 1796441725589,
-  "generatedAt": "2026-12-05T03:35:25.589Z",
+  "version": "1.0.127",
+  "timestamp": 1796896465041,
+  "generatedAt": "2026-12-10T09:54:25.041Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "959f22cff2e4",
@@ -639,79 +639,79 @@
       "mtime": 1796012364159.766
     },
     "assets/images/layout/1F.webp": {
-      "hash": "d79d4f1032bd",
-      "size": 587180,
-      "mtime": 1776423408996.9905
+      "hash": "40908becd266",
+      "size": 1036780,
+      "mtime": 1796793818525.2932
     },
     "assets/images/layout/2F.webp": {
-      "hash": "915473b47bba",
-      "size": 320160,
-      "mtime": 1774526425373.7942
+      "hash": "c708abf6e496",
+      "size": 266258,
+      "mtime": 1796793822740.9001
     },
     "assets/images/layout/3F.webp": {
-      "hash": "25fed9465011",
-      "size": 424856,
-      "mtime": 1774526415037.588
+      "hash": "a426257723b3",
+      "size": 345616,
+      "mtime": 1796793826220.3398
     },
     "assets/images/layout/4-14F.webp": {
-      "hash": "b76f96a588fd",
-      "size": 339654,
-      "mtime": 1784967655752.2815
+      "hash": "b6124f509956",
+      "size": 268552,
+      "mtime": 1796793829139.1562
     },
     "assets/images/layout/A1.webp": {
-      "hash": "c3e28b06e5f0",
-      "size": 440466,
-      "mtime": 1775735956274.7852
+      "hash": "046631dda854",
+      "size": 512352,
+      "mtime": 1796793832248.4802
     },
     "assets/images/layout/A2.webp": {
-      "hash": "a5a167a5adf3",
-      "size": 451380,
-      "mtime": 1775723381522.165
+      "hash": "aefd3bb96ff2",
+      "size": 525858,
+      "mtime": 1796793838102.35
     },
     "assets/images/layout/A3.webp": {
-      "hash": "b315174186d6",
-      "size": 386294,
-      "mtime": 1775723381525.703
+      "hash": "87a08160f89b",
+      "size": 444284,
+      "mtime": 1796793841123.2104
     },
     "assets/images/layout/A5.webp": {
-      "hash": "c219f318b6a3",
-      "size": 677796,
-      "mtime": 1784967618109.621
+      "hash": "622103c52c7e",
+      "size": 358950,
+      "mtime": 1796793842859.4358
     },
     "assets/images/layout/A6.webp": {
-      "hash": "5f5cf98d9420",
-      "size": 578932,
-      "mtime": 1784967640217.8027
+      "hash": "4c415f6da07e",
+      "size": 316360,
+      "mtime": 1796793844550.6946
     },
     "assets/images/layout/A7.webp": {
-      "hash": "861cae2b0235",
-      "size": 489584,
-      "mtime": 1796012456834.961
+      "hash": "d5cb53b76e20",
+      "size": 562438,
+      "mtime": 1796793847752.862
     },
     "assets/images/layout/A8.webp": {
-      "hash": "a33b987fd5a5",
-      "size": 521104,
-      "mtime": 1775723381543.6902
+      "hash": "e047405fbb51",
+      "size": 605326,
+      "mtime": 1796793850869.4119
     },
     "assets/images/layout/B1.webp": {
-      "hash": "7000ee1d8113",
-      "size": 446884,
-      "mtime": 1779362591604.6753
+      "hash": "bc86860d29c8",
+      "size": 400700,
+      "mtime": 1796793856617.6106
     },
     "assets/images/layout/B2.webp": {
-      "hash": "0f2771a3f0ed",
-      "size": 398392,
-      "mtime": 1776423485877.0613
+      "hash": "846958c71544",
+      "size": 438918,
+      "mtime": 1796793861617.594
     },
     "assets/images/layout/B3.webp": {
-      "hash": "f0fba8cd739b",
-      "size": 426210,
-      "mtime": 1776423447076.1995
+      "hash": "fea251768f91",
+      "size": 462666,
+      "mtime": 1796793866644.9058
     },
     "assets/images/layout/RF.webp": {
-      "hash": "7981afb353ee",
-      "size": 595342,
-      "mtime": 1780219611810.0027
+      "hash": "be5f0ed24970",
+      "size": 458490,
+      "mtime": 1796793869984.1768
     },
     "assets/images/layout/background.webp": {
       "hash": "15a9db011b4e",
@@ -864,14 +864,14 @@
       "mtime": 1796373813692.0586
     },
     "css/exterior-3d.css": {
-      "hash": "235b334acc7f",
-      "size": 5111,
-      "mtime": 1787298522761.7258
+      "hash": "c303f14c3a03",
+      "size": 5477,
+      "mtime": 1796883125269.6638
     },
     "css/floor-plan.css": {
-      "hash": "cc9a6f034737",
-      "size": 59991,
-      "mtime": 1796036770796.177
+      "hash": "6e21f4d23542",
+      "size": 60273,
+      "mtime": 1796883125270.7942
     },
     "css/global.css": {
       "hash": "a45f69216a64",
@@ -894,9 +894,9 @@
       "mtime": 1774942208796.6353
     },
     "css/materials.css": {
-      "hash": "9a832a4d4931",
-      "size": 25283,
-      "mtime": 1791702160732.2458
+      "hash": "d916081f123e",
+      "size": 25292,
+      "mtime": 1796883125271.1157
     },
     "css/panorama.css": {
       "hash": "c3a27e744779",
@@ -904,9 +904,9 @@
       "mtime": 1774942235948.653
     },
     "css/public-3d.css": {
-      "hash": "85eaa18b3231",
-      "size": 11448,
-      "mtime": 1791703735044.8474
+      "hash": "010f7fc074f0",
+      "size": 11791,
+      "mtime": 1796883125270.1704
     },
     "css/topbar.css": {
       "hash": "f4c9c7e51a24",

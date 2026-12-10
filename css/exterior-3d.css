@@ -195,20 +195,23 @@
 /* ===== 3D渲染圖免責聲明 ===== */
 .ext3d-disclaimer {
     position: absolute;
-    bottom: 60px;
+    bottom: 50px;
+    left: 40px;
     right: 40px;
     z-index: 10;
     pointer-events: none;
-    color: rgba(255, 255, 255, 0.45);
-    font-size: 20px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: clamp(12px, 1.05vw, 20px);
+    line-height: 1.5;
     letter-spacing: 1px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    text-align: right;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 /* ===== 操作提示（自動消失） ===== */
 .ext3d-hint {
     position: absolute;
-    bottom: 80px;
+    bottom: 104px; /* 讓開下方免責聲明 */
     left: 50%;
     transform: translateX(-50%);
     z-index: 10;
@@ -236,5 +239,17 @@
     to {
         opacity: 0;
         transform: translateX(-50%) translateY(20px);
+    }
+}
+
+/* ===== 響應式：較小螢幕 ===== */
+@media (max-width: 768px) {
+    .ext3d-disclaimer {
+        left: 16px;
+        right: 16px;
+        bottom: 46px;
+        font-size: 11px;
+        letter-spacing: 0.3px;
+        text-align: center;
     }
 }

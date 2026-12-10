@@ -722,7 +722,7 @@ body.mat-debug-mode .mat-hotspot .hotspot-label::after {
     color: rgba(100, 90, 70, 0.5);
     line-height: 1.6;
     text-align: left;
-    white-space: nowrap;
+    max-width: calc(100% - 40px);
     pointer-events: none;
 }
 
