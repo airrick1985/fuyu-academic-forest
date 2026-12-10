@@ -270,26 +270,10 @@
     width: 48px;
 }
 
-/* ===== 3D渲染圖免責聲明 ===== */
-.pub3d-disclaimer {
-    position: absolute;
-    bottom: 50px;
-    left: 40px;
-    right: 40px;
-    z-index: 10;
-    pointer-events: none;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: clamp(12px, 0.9vw, 16px);
-    line-height: 1.5;
-    letter-spacing: 1px;
-    text-align: right;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-}
-
 /* ===== 操作提示（自動消失） ===== */
 .pub3d-hint {
     position: absolute;
-    bottom: 96px; /* 讓開下方免責聲明 */
+    bottom: 60px; /* 圓點指示器上方 */
     left: 50%;
     transform: translateX(-50%);
     z-index: 10;
@@ -319,12 +303,17 @@
     }
 }
 
+/* 平板：操作提示移到介紹卡上方 */
+@media (max-width: 900px) {
+    .pub3d-hint { bottom: 180px; }
+}
+
 /* ===== 響應式：較小螢幕 ===== */
 @media (max-width: 768px) {
     .pub3d-info-card {
         left: 16px;
         right: 16px;
-        bottom: 92px; /* 讓開下方免責聲明 */
+        bottom: 60px;
         max-width: none;
         padding: 12px 16px;
     }
@@ -369,15 +358,6 @@
 
     .pub3d-arrow-next {
         right: 12px;
-    }
-
-    .pub3d-disclaimer {
-        left: 16px;
-        right: 16px;
-        bottom: 46px;
-        font-size: 11px;
-        letter-spacing: 0.3px;
-        text-align: center;
     }
 
     .pub3d-hint {
