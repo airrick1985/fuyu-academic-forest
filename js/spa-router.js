@@ -107,8 +107,8 @@ if (!window._spaRouterInitialized) {
               let src = img.getAttribute('src');
               // 如果是相對路徑，補上完整的 URL（跳過 data URI 和絕對 URL）
               if (src && !src.startsWith('http') && !src.startsWith('/') && !src.startsWith('data:')) {
-                // 使用 location.origin 確保在 Electron 中也能正確加載
-                const fullUrl = new URL(src, window.location.origin).href;
+                // 保留 GitHub Pages 的站點子目錄，也適用於 Electron 的根目錄。
+                const fullUrl = new URL(src, document.baseURI).href;
                 img.setAttribute('src', fullUrl);
               }
             });
@@ -149,7 +149,7 @@ if (!window._spaRouterInitialized) {
               let src = img.getAttribute('src');
               // 跳過 data URI 和絕對 URL，只修復相對路徑
               if (src && !src.startsWith('http') && !src.startsWith('/') && !src.startsWith('data:')) {
-                const fullUrl = new URL(src, window.location.origin).href;
+                const fullUrl = new URL(src, document.baseURI).href;
                 img.setAttribute('src', fullUrl);
                 console.log(`[SPA Router] 修復圖片路徑: ${src} → ${fullUrl}`);
               }
@@ -211,7 +211,7 @@ if (!window._spaRouterInitialized) {
             const loadedScripts = Array.from(document.querySelectorAll('script[src]')).map(s => s.src);
 
             // 需要每次都重新加載的關鍵腳本（特定頁面的初始化庫或全局工具）
-            const alwaysReloadScripts = ['topbar.js', 'pannellum.min.js', 'maps.googleapis.com', 'fireflies.js'];
+            const alwaysReloadScripts = ['topbar.js', 'pannellum.min.js', 'maps.googleapis.com', 'fireflies.js', 'brand-gallery.js'];
 
             const scripts = Array.from(document.body.querySelectorAll('script'));
             for (const oldScript of scripts) {

@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="css/global.css?v=1.0.7">
     <link rel="stylesheet" href="css/topbar.css?v=1.0.7">
     <link rel="stylesheet" href="css/brand.css?v=1.0.6">
+    <link rel="stylesheet" href="css/brand-gallery.css">
     <!-- PWA Update Loading Screen -->
     <style id="pwa-loading-style">
       #pwa-loading-overlay {
@@ -140,40 +141,77 @@
 
 
         <!-- 經典建案實績 -->
-        <section class="section fade-in" style="margin-top: 120px;">
+        <section id="project-showcase" class="section fade-in project-showcase" style="margin-top: 120px;">
             <h2 class="section-title">新案鑒賞</h2>
             <div class="cards-grid">
-                <div class="card" style="padding: 0; overflow: hidden; position: relative;">
+                <button type="button" class="card featured-project" data-album="senzhishu" aria-haspopup="dialog" aria-label="瀏覽富宇森之樹相簿，含建築外觀與公設 3D">
                     <img src="assets/images/fuyu-01.webp" alt="富宇森之樹"
                         style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
-                    <div
-                        style="position: absolute; bottom: 0; left: 0; width: 100%; padding: 30px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);">
-                        <h3 class="card-title" style="margin-bottom: 5px; font-size: 28px; color: #fff;">富宇森之樹</h3>
-                    </div>
-                </div>
-                <div class="card" style="padding: 0; overflow: hidden; position: relative;">
+                    <span class="featured-project-caption">
+                        <span class="card-title">富宇森之樹</span>
+                        <span>公設 3D 相簿 ›</span>
+                    </span>
+                </button>
+                <button type="button" class="card featured-project" data-album="shoufu" aria-haspopup="dialog" aria-label="瀏覽富宇首馥相簿，含建築外觀與公設 3D">
                     <img src="assets/images/fuyu-02.webp" alt="富宇首馥"
                         style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
-                    <div
-                        style="position: absolute; bottom: 0; left: 0; width: 100%; padding: 30px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);">
-                        <h3 class="card-title" style="margin-bottom: 5px; font-size: 28px; color: #fff;">富宇首馥</h3>
-                    </div>
-                </div>
-                <div class="card" style="padding: 0; overflow: hidden; position: relative;">
+                    <span class="featured-project-caption">
+                        <span class="card-title">富宇首馥</span>
+                        <span>公設 3D 相簿 ›</span>
+                    </span>
+                </button>
+                <button type="button" class="card featured-project" data-album="tianjun" aria-haspopup="dialog" aria-label="瀏覽富宇天雋相簿，含建築外觀與公設 3D">
                     <img src="assets/images/fuyu-03.webp" alt="富宇天雋"
                         style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
-                    <div
-                        style="position: absolute; bottom: 0; left: 0; width: 100%; padding: 30px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);">
-                        <h3 class="card-title" style="margin-bottom: 5px; font-size: 28px; color: #fff;">富宇天雋</h3>
-                    </div>
-                </div>
+                    <span class="featured-project-caption">
+                        <span class="card-title">富宇天雋</span>
+                        <span>公設 3D 相簿 ›</span>
+                    </span>
+                </button>
             </div>
+
+            <h3 class="classics-heading">經典業績</h3>
+            <div class="classics-grid"></div>
+            <template id="classic-card">
+                <button type="button" class="classic-card" aria-haspopup="dialog">
+                    <img loading="lazy" decoding="async" alt="">
+                    <span class="classic-name"></span>
+                    <span class="classic-count" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                            <rect x="6" y="3" width="15" height="15" rx="2"/>
+                            <path d="M3 7v12a2 2 0 0 0 2 2h12M6 15l5-5 3 3 2-2 5 5"/>
+                            <circle cx="16.5" cy="7.5" r="1" fill="currentColor"/>
+                        </svg>
+                    </span>
+                </button>
+            </template>
         </section>
     </main>
+
+    <dialog class="project-viewer" aria-labelledby="viewer-title">
+        <div class="viewer-shade"></div>
+        <header class="viewer-header">
+            <h2 id="viewer-title"></h2>
+            <span class="viewer-caption" aria-live="polite"></span>
+            <span class="viewer-count"></span>
+            <button type="button" class="viewer-control viewer-close" aria-label="關閉相簿" autofocus>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+            </button>
+        </header>
+        <div class="viewer-stage"></div>
+        <button type="button" class="viewer-control viewer-prev" aria-label="上一張">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button type="button" class="viewer-control viewer-next" aria-label="下一張">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="viewer-thumbs" role="group" aria-label="選擇圖片"></div>
+    </dialog>
 
     <!-- JS -->
     <script src="js/topbar.js"></script>
     <script src="js/animations.js"></script>
+    <script src="js/brand-gallery.js"></script>
 
     <script src="js/spa-router.js?v=1.0.6"></script>
     <!-- Asset Update Manager -->

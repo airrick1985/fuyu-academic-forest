@@ -1,0 +1,356 @@
+.featured-project {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    padding: 0;
+    cursor: pointer;
+}
+
+.featured-project-caption {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 30px;
+    background: linear-gradient(to top, #000e, transparent);
+    color: var(--color-accent-soft);
+    font: 500 15px var(--font-sans);
+}
+
+.featured-project-caption .card-title {
+    color: white;
+    margin-bottom: 5px;
+    font: 700 28px/1.2 var(--font-serif);
+}
+
+/* 新案鑒賞下方的經典業績 */
+.classics-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+    margin: clamp(48px, 5vw, 84px) 0 36px;
+    font-size: clamp(24px, 2vw, 32px);
+    letter-spacing: .18em;
+    color: var(--color-accent-soft);
+}
+
+.classics-heading::before,
+.classics-heading::after {
+    content: "";
+    height: 1px;
+    width: min(14vw, 170px);
+    background: linear-gradient(to right, transparent, currentColor);
+    opacity: .65;
+}
+
+.classics-heading::after {
+    transform: rotate(180deg);
+}
+
+.classics-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(16px, 1.35vw, 26px);
+}
+
+.classic-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    aspect-ratio: 1;
+    overflow: hidden;
+    padding: 7%;
+    background: var(--color-bg-card);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: 0 0 0 1px var(--color-border);
+    color: white;
+    cursor: pointer;
+    transition: box-shadow .35s;
+}
+
+.classic-card img,
+.classic-card::before {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.classic-card img {
+    z-index: -2;
+    object-fit: cover;
+    object-position: center 35%;
+}
+
+.classic-card::before {
+    content: "";
+    z-index: -1;
+    background: linear-gradient(transparent 54%, rgba(2, 13, 9, .3) 72%, rgba(2, 13, 9, .94));
+}
+
+.classic-name {
+    font: 700 clamp(18px, 1.2vw, 23px)/1.25 var(--font-serif);
+    letter-spacing: .06em;
+    text-shadow: 0 1px 5px #0009;
+}
+
+.classic-count {
+    display: flex;
+    align-items: center;
+    gap: .3em;
+    color: var(--color-accent-soft);
+    font: 500 clamp(14px, .9vw, 17px)/1.5 var(--font-english-sans), sans-serif;
+}
+
+.classic-count svg {
+    width: 1.25em;
+}
+
+/* 全螢幕相簿 */
+html:has(.project-viewer) {
+    scrollbar-gutter: stable;
+}
+
+html:has(.project-viewer[open]) {
+    overflow: hidden;
+}
+
+.project-viewer {
+    --edge: clamp(16px, 2vw, 64px);
+    --control: clamp(48px, 5.4vh, 80px);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: hidden;
+    border: none;
+    background: transparent;
+    color: var(--color-text-primary);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.project-viewer::backdrop {
+    background: transparent;
+}
+
+.viewer-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse at center, #162620 0%, #050d0a 90%);
+}
+
+.project-viewer[open] {
+    display: grid;
+    grid-template-rows: clamp(76px, 9vh, 124px) minmax(0, 1fr) clamp(92px, 11vh, 148px);
+}
+
+.viewer-header {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 1.5vw, 36px);
+    padding: 0 var(--edge);
+}
+
+#viewer-title {
+    font-size: clamp(24px, 1.8vw, 40px);
+    letter-spacing: .12em;
+}
+
+.viewer-caption {
+    border-left: 1px solid #f5e6a861;
+    padding-left: var(--edge);
+    font-size: clamp(16px, 1.1vw, 24px);
+    letter-spacing: .15em;
+    color: var(--color-accent-soft);
+}
+
+.viewer-count {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .12em;
+    font-size: clamp(16px, 1vw, 24px);
+}
+
+.viewer-stage {
+    position: relative;
+    container-type: size;
+    margin: 0 calc(var(--edge) * 2 + var(--control));
+    touch-action: pan-y pinch-zoom;
+}
+
+.viewer-stage img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100%, 100cqh * var(--ratio, 1));
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transform: scale(.975);
+    transition: opacity .42s ease-in-out, transform .55s cubic-bezier(.22, .7, .25, 1);
+    pointer-events: none;
+}
+
+.viewer-stage img.is-current {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.viewer-control {
+    display: grid;
+    place-items: center;
+    width: var(--control);
+    height: var(--control);
+    background: #05100bb3;
+    color: inherit;
+    border: 1px solid #ffffff52;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background .25s, border-color .25s, color .25s;
+}
+
+.viewer-control svg {
+    width: 50%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.viewer-prev,
+.viewer-next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.viewer-prev { left: var(--edge); }
+.viewer-next { right: var(--edge); }
+
+.viewer-thumbs {
+    position: relative;
+    min-width: 0;
+    overflow-x: auto;
+    display: flex;
+    align-items: center;
+    justify-content: safe center;
+    gap: clamp(10px, 1vw, 24px);
+}
+
+.viewer-thumbs button {
+    flex: none;
+    height: clamp(54px, 6.6vh, 96px);
+    aspect-ratio: 4 / 3;
+    padding: 3px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    opacity: .58;
+    cursor: pointer;
+    transition: border-color .3s, opacity .3s;
+}
+
+.viewer-thumbs img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    object-fit: cover;
+    object-position: center 35%;
+}
+
+.viewer-thumbs button[aria-current="true"] {
+    border-color: var(--color-accent-soft);
+    opacity: 1;
+}
+
+.classic-card:focus-visible,
+.featured-project:focus-visible,
+.project-viewer button:focus-visible {
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: 4px;
+}
+
+@media (hover: hover) {
+    .classic-card:hover {
+        box-shadow: 0 0 0 2px var(--color-accent-soft), 0 12px 36px #0006;
+    }
+
+    .viewer-control:hover {
+        color: var(--color-accent-soft);
+        border-color: currentColor;
+        background: #f5e6a81a;
+    }
+
+    .viewer-thumbs button:hover { opacity: 1; }
+}
+
+@media (max-width: 1240px) {
+    .classics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+    .classics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .viewer-stage { margin-inline: calc(var(--edge) + var(--control) + 8px); }
+}
+
+@media (max-width: 680px) {
+    .project-showcase { margin-inline: -20px; }
+
+    .project-showcase .cards-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .classics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .classic-name { font-size: clamp(15px, 3.8vw, 19px); }
+    .classic-count { font-size: 12px; }
+    .project-viewer { --control: 44px; --edge: 12px; }
+    .viewer-header { gap: 10px; }
+    #viewer-title { font-size: 20px; letter-spacing: .05em; }
+    .viewer-caption { font-size: 14px; letter-spacing: .03em; }
+    .viewer-count { font-size: 14px; letter-spacing: 0; }
+    .viewer-thumbs { gap: 6px; }
+    .viewer-thumbs button { width: min(18vw, 25vw - 36px); height: clamp(44px, 12vw, 60px); }
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+    .viewer-stage { margin: 0; }
+    .viewer-thumbs { margin-inline: calc(var(--edge) + var(--control) + 6px); }
+    .viewer-prev,
+    .viewer-next { top: calc(100% - clamp(46px, 5.5vh, 74px)); }
+}
+
+@media (max-width: 360px) {
+    .viewer-header { gap: 6px; }
+    #viewer-title { font-size: 18px; }
+    .viewer-caption { padding-left: 6px; }
+}
+
+@media (max-height: 520px) {
+    .project-viewer[open] { grid-template-rows: 56px minmax(0, 1fr) 64px; }
+    .viewer-thumbs button { height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .classic-card,
+    .project-viewer button,
+    .viewer-stage img { transition: none; }
+}
