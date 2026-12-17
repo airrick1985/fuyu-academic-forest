@@ -1,7 +1,7 @@
 {
-  "version": "1.0.131",
-  "timestamp": 1797239749599,
-  "generatedAt": "2026-12-14T09:15:49.599Z",
+  "version": "1.0.138",
+  "timestamp": 1797509269975,
+  "generatedAt": "2026-12-17T12:07:49.975Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "959f22cff2e4",
@@ -1213,10 +1213,20 @@
       "size": 1316,
       "mtime": 1796035347759.275
     },
+    "assets/models/light/city.jpg": {
+      "hash": "1996a621d7de",
+      "size": 75355,
+      "mtime": 1797504050628.4343
+    },
+    "assets/models/light/forest.jpg": {
+      "hash": "3ca4f36a3f8f",
+      "size": 247469,
+      "mtime": 1797504050633.2551
+    },
     "assets/models/xuesen.glb": {
-      "hash": "f521a4447de3",
-      "size": 944728,
-      "mtime": 1796034547754.772
+      "hash": "90ca87241030",
+      "size": 8575992,
+      "mtime": 1797508258807.7708
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1329,9 +1339,9 @@
       "mtime": 1796373813692.0586
     },
     "css/exterior-3d.css": {
-      "hash": "c7a05975549a",
-      "size": 4814,
-      "mtime": 1796896719181.008
+      "hash": "12963777f2ad",
+      "size": 8200,
+      "mtime": 1797509047544.7654
     },
     "css/floor-plan.css": {
       "hash": "ee7498f7262a",
@@ -1344,9 +1354,9 @@
       "mtime": 1787298444739.5713
     },
     "css/google-map.css": {
-      "hash": "45547323e16f",
-      "size": 24382,
-      "mtime": 1796031085829.3823
+      "hash": "aaff6d4f0898",
+      "size": 24410,
+      "mtime": 1797507885148.0676
     },
     "css/hero.css": {
       "hash": "c3625a4385b8",
@@ -1418,10 +1428,15 @@
       "size": 2718,
       "mtime": 1774155032212.1345
     },
+    "js/exterior-materials.js": {
+      "hash": "b09be758afaf",
+      "size": 16285,
+      "mtime": 1797507926206.6487
+    },
     "js/google-map.js": {
-      "hash": "81ef4db4e060",
-      "size": 65400,
-      "mtime": 1796035263587.9006
+      "hash": "c5c37b337dc0",
+      "size": 68252,
+      "mtime": 1797508317380.63
     },
     "js/pwa-register.js": {
       "hash": "91bbc303b6c0",
@@ -1434,9 +1449,39 @@
       "mtime": 1797238691363.0828
     },
     "js/topbar.js": {
-      "hash": "3551b3f3cd46",
-      "size": 28111,
-      "mtime": 1792479871627.397
+      "hash": "c9471690c86b",
+      "size": 28128,
+      "mtime": 1797509047545.3955
+    },
+    "css/solar.css": {
+      "hash": "14e0748a05f9",
+      "size": 6250,
+      "mtime": 1797507926536.2534
+    },
+    "js/solar-controls.js": {
+      "hash": "6db8279c43f2",
+      "size": 5325,
+      "mtime": 1797507926015.1414
+    },
+    "js/solar.js": {
+      "hash": "bbf4d830d1e6",
+      "size": 3351,
+      "mtime": 1797507999228.706
+    },
+    "assets/models/viewer.html": {
+      "hash": "b28fa99b0ae4",
+      "size": 4851,
+      "mtime": 1797509164180.812
+    },
+    "assets/models/viewer.js": {
+      "hash": "9fea58efd0ca",
+      "size": 15516,
+      "mtime": 1797509164367.6934
+    },
+    "assets/models/reveal.js": {
+      "hash": "3413d7db4bd8",
+      "size": 6099,
+      "mtime": 1797509065689.3257
     }
   }
 }

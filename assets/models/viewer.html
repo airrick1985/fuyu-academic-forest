@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>富宇學森　建築外觀</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;color:#253835;background:linear-gradient(#86b3d7,#c4deed 48%,#f1eeea 84%);height:100dvh}
+body.night{color:#fff;background:linear-gradient(#0c1732,#253453 55%,#635975 84%)}
+canvas{position:absolute;inset:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header{position:fixed;top:30px;left:3vw;pointer-events:none}b{font:600 28px "Songti TC",serif;letter-spacing:.14em}small{font-family:Georgia,serif;display:block;letter-spacing:.21em;font-size:10px;margin-top:6px}
+nav,#time,#orbit{background:#faf9f4e8;border:1px solid #fff9;border-radius:100px;backdrop-filter:blur(12px);padding:5px;box-shadow:0 8px 30px #17252a22}
+nav{display:flex;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);white-space:nowrap}
+button{font-family:inherit;font-weight:500;font-size:14px;cursor:pointer;border:0;background:none;color:#243c34;padding:10px 18px;border-radius:100px}
+button:hover{background:#dadfd8}button[aria-pressed=true]{color:white;background:#294e43}#time{position:fixed;top:27px;right:3vw;padding:11px 20px}
+aside{pointer-events:none;position:fixed;bottom:33px;left:3vw;font-size:11px;line-height:1.7;color:#435054}.night aside{color:#edeae2}output{position:absolute;inset:45% 0;text-align:center}
+.close header,.close aside{display:none}@media(max-width:1010px){aside{display:none}}@media(max-width:630px){b{font-size:21px}small{font-size:8px}button{font-size:12px;padding:10px 1.33vw}nav{bottom:14px}#time{padding:8px 13px}}
+@media(max-width:350px){button{padding:10px 1vw;font-size:11px}}
+#orbit{
+    position:fixed;right:3vw;bottom:28px;display:flex;align-items:center;gap:8px;
+    font-size:14px;min-height:44px;padding:0 16px;letter-spacing:.04em;color:#244637;
+}
+#orbit[hidden],body.failed #orbit{display:none}
+#orbit:hover{background:#fff}
+#orbit svg{width:20px;height:20px}
+#orbit[aria-pressed=true] .play,#orbit[aria-pressed=false] .pause{display:none}
+@media(max-width:920px){
+    #orbit{bottom:88px;right:3vw;font-size:13px;min-height:40px;padding:0 13px}
+}
+@media(max-width:630px){#orbit{bottom:72px;font-size:12px;min-height:36px}}
+body.embedded header{display:none}
+body.scanning{background:transparent}
+body.embedded :is(.xs-solar,nav,#time,#orbit,aside){transition:opacity .32s}
+body.scanning :is(.xs-solar,nav,#time,#orbit,aside){opacity:0;transition:none}
+.model-drawing{width:100%;height:100%;pointer-events:none}
+.model-beam{position:absolute;left:0;right:0;height:2px;background:#ecffff;box-shadow:0 0 5px #baffff,0 0 16px #59faff,0 5px 42px 14px #23e3ee88;pointer-events:none}
+.model-beam:after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,#eaffffaf 0 1px,transparent 1px 24px)}
+.model-beam.second{height:1px;background:#fff5cd;box-shadow:0 0 6px #ffeab3,0 0 18px 4px #ffd07994}
+.model-beam.second:after{display:none}
+body.failed nav,body.failed #time,body.failed .xs-solar,body.failed aside,body.failed canvas{display:none}
+body.failed output{padding:0 20px}
+
+</style>
+<link rel="stylesheet" href="../../css/solar.css">
+</head><body>
+<header><b>富宇學森</b><small>THE ACADEMIC FOREST</small></header>
+<output>載入建築模型中</output>
+<div class="xs-solar"></div>
+<button id="time">☾　夜景</button><aside>拖曳旋轉　滾輪縮放<br>按住 Shift 拖曳調整高度</aside>
+<button id="orbit" type="button" aria-pressed="false" aria-label="主視角自動旋轉" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.5 8.3A9.3 9.3 0 1 0 21 15M21 3.8v5h-5"/>
+        <path class="play" d="M10 8.5v7l5.5-3.5Z" fill="currentColor" stroke-width="1"/>
+        <path class="pause" d="M10 9v6m4-6v6" stroke-width="2.4"/>
+    </svg>
+    <span>自動旋轉</span>
+</button>
+<nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button></nav>
+<script>
+if (window !== window.parent) document.body.classList.add('embedded');
+function showModelError(error) {
+    console.error(error);
+    document.body.classList.add('failed');
+    window.frameElement?.dispatchEvent(new Event('modelready'));
+    document.querySelector('output').hidden = false;
+    document.querySelector('output').textContent = '模型載入失敗，請確認瀏覽器支援 WebGL 並重新開啟。';
+}
+</script>
+<script type="module">import('./viewer.js').catch(showModelError)</script>
+</body></html>

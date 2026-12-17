@@ -1,3 +1,4 @@
+@import url("./solar.css");
 /* css/google-map.css — 基地位置 3D 地圖（google-map.html）
    全幅地圖 + 懸浮玻璃面板。尺寸一律用 em，跟著 .g3d 的字級隨螢幕寬度等比縮放（1920 寬 = 16px）。
    配色：data-theme="light"（日間底圖）/ "dark"（夜間、衛星底圖）；主色森林綠、基地重點用品牌金。

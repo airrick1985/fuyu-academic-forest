@@ -476,7 +476,7 @@
     }
 
     // 綁定所有可能的使用者互動事件以延後閒置時間
-    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach(evt => {
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel', 'modelactivity'].forEach(evt => {
       document.addEventListener(evt, resetIdleTimer, { passive: true });
     });
 

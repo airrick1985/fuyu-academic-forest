@@ -225,3 +225,131 @@
         transform: translateX(-50%) translateY(20px);
     }
 }
+
+/* 模型入口與左上角品牌卡同高 */
+.ext3d-model-launch,
+.ext3d-model-back {
+    position: absolute;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 30px;
+    font: 500 15px/1 var(--font-sans, sans-serif);
+    letter-spacing: .09em;
+    cursor: pointer;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 24px #0b231a30;
+}
+
+.ext3d-model-launch {
+    top: max(22px, env(safe-area-inset-top));
+    right: max(26px, env(safe-area-inset-right));
+    padding: 0 21px 0 17px;
+    min-height: 50px;
+    background: linear-gradient(135deg, #102f22f5, #1b3c29e6);
+    border: 1px solid #dfbd6f99;
+    color: #fffdf5;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.ext3d-model-launch svg {
+    width: 25px;
+    height: 25px;
+    color: #f2ce80;
+}
+
+.ext3d-model-launch:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px #0b231a52;
+}
+
+.ext3d-model-launch:focus-visible,
+.ext3d-model-back:focus-visible {
+    outline: 3px solid #e9b854;
+    outline-offset: 3px;
+}
+
+.ext3d-model {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    background: transparent;
+}
+
+.ext3d-model::backdrop { background: transparent; }
+.ext3d-model iframe { display: block; width: 100%; height: 100%; border: 0; }
+body:has(.ext3d-model[open]) .ext3d-slide.active { animation-play-state: paused; }
+
+.ext3d-model-back {
+    top: 27px;
+    left: 3vw;
+    height: 42px;
+    padding: 0 17px;
+    border: 1px solid #fff9;
+    color: #243c34;
+    background: #faf9f4ed;
+    font-size: 14px;
+    letter-spacing: .03em;
+    gap: 7px;
+}
+
+.ext3d-model-back:hover { background: #fff; }
+.ext3d-model-back svg { width: 18px; height: 18px; }
+
+@media (max-width: 630px) {
+    .ext3d-model-launch { right: 15px; min-height: 44px; padding: 0 13px; gap: 7px; font-size: 13px; }
+    .ext3d-model-launch svg { width: 22px; height: 22px; }
+    .ext3d-model-back { height: 35px; padding: 0 11px; gap: 4px; font-size: 12px; }
+    .ext3d-model-back svg { width: 15px; height: 15px; }
+}
+
+/* Keep the current rendering visible until the model's first frame is ready. */
+
+body:has(.ext3d-model[open]) :is(.topbar-brand, .topbar, .ext3d-viewer > :not(.ext3d-slide)) {
+    visibility: hidden;
+}
+body:has(.ext3d-model[open]) .ext3d-slide.active img {
+    transform: none !important;
+    transition: transform .36s ease-out;
+}
+.ext3d-model.is-loading iframe { opacity: 0; pointer-events: none; }
+.ext3d-loading {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: 9%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 14px;
+    letter-spacing: .16em;
+    background: #102a2ad9;
+    padding: 12px 22px;
+    border-radius: 32px;
+    white-space: nowrap;
+    align-items: center;
+    gap: 12px;
+}
+.is-loading .ext3d-loading { display: flex; }
+.ext3d-loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid #b9e6de45;
+    border-top-color: #baf5e9;
+    border-radius: 50%;
+    animation: ext3d-spin .8s linear infinite;
+}
+@keyframes ext3d-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .ext3d-slide.active, .ext3d-loading::before { animation: none; }
+}
