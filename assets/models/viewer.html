@@ -4,7 +4,7 @@
 body.night{color:#fff;background:linear-gradient(#0c1732,#253453 55%,#635975 84%)}
 canvas{position:absolute;inset:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 header{position:fixed;top:30px;left:3vw;pointer-events:none}b{font:600 28px "Songti TC",serif;letter-spacing:.14em}small{font-family:Georgia,serif;display:block;letter-spacing:.21em;font-size:10px;margin-top:6px}
-nav,#time,#orbit{background:#faf9f4e8;border:1px solid #fff9;border-radius:100px;backdrop-filter:blur(12px);padding:5px;box-shadow:0 8px 30px #17252a22}
+nav,#time,#orbit,.flight-bar,.flight-pad{background:#faf9f4e8;border:1px solid #fff9;border-radius:100px;backdrop-filter:blur(12px);padding:5px;box-shadow:0 8px 30px #17252a22}
 nav{display:flex;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);white-space:nowrap}
 button{font-family:inherit;font-weight:500;font-size:14px;cursor:pointer;border:0;background:none;color:#243c34;padding:10px 18px;border-radius:100px}
 button:hover{background:#dadfd8}button[aria-pressed=true]{color:white;background:#294e43}#time{position:fixed;top:27px;right:3vw;padding:11px 20px}
@@ -42,6 +42,59 @@ body.failed output{padding:0 20px}
 .site-labels button:hover,.site-labels button:focus-visible{outline:2px solid #fff}
 @media(max-width:630px){nav{max-width:98vw}nav button{padding:10px min(1.15vw,7px);font-size:clamp(10px,3.13vw,12px)}.site-labels button{padding:4px 7px;font-size:11px}}
 @media(min-width:631px) and (max-width:1070px){#orbit{bottom:88px;right:3vw}}
+
+aside{bottom:81px;text-shadow:0 1px 4px #fff8}
+#flight{position:fixed;left:3vw;bottom:28px;color:#244637;user-select:none;-webkit-user-select:none}
+#flight[hidden],.failed #flight,.scanning #flight,body:not(.flying) #flight .in-flight,
+.flying :is(nav,#orbit,aside,.site-labels){display:none}
+#flight button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:40px;padding:0 13px}
+#flight svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#flight #free{background:#294e43;color:white;box-shadow:0 2px 12px #122a2426;min-height:44px;padding:0 16px}
+#flight #free:hover{background:#173c33}
+body:not(.flying) .flight-bar{padding:0;border:0;background:none}
+.flying #flight{left:0;right:0;pointer-events:none;bottom:max(22px,env(safe-area-inset-bottom))}
+.flight-bar,.flight-lens{display:flex;align-items:center;justify-content:center}
+.flight-lens{gap:8px;font-size:13px;padding:0 12px;font-variant-numeric:tabular-nums}
+.flight-lens span{min-width:28px}
+.flight-lens input{width:93px;accent-color:#294e43;margin:0;cursor:pointer}
+.flight-guide{position:absolute;bottom:calc(100% + 10px);width:max-content;left:50%;transform:translateX(-50%);font-size:12px;background:#142d27d9;color:white;line-height:1.65;padding:7px 16px;border-radius:16px;text-align:center;pointer-events:none}
+.flight-pad{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));border-radius:24px;display:grid;touch-action:none;-webkit-touch-callout:none;--key:46px}
+.flight-move{left:3vw;grid-template-columns:repeat(3,var(--key))}
+.flight-move button:first-child{grid-column:2}
+.flight-move button:nth-child(2){grid-column:1}
+.flight-up{right:3vw}
+#flight .flight-pad button{padding:0;height:var(--key);width:var(--key);border-radius:18px;touch-action:none}
+#flight .flight-pad button.held{color:#fff;background:#294e43}
+.flight-move button{font-size:21px}
+.touch-help{display:none}
+/* Position the pads against the viewport, independently of the centre toolbar. */
+.flight-bar,.flight-pad{pointer-events:auto}
+.flight-bar{width:fit-content;margin:auto}
+@media(max-width:1070px){#flight{bottom:88px}aside{display:none}}
+@media(max-width:880px),(pointer:coarse){
+    .key-help{display:none}.touch-help{display:inline}
+}
+@media(max-width:880px){
+    .flight-pad{bottom:124px}
+    .flight-guide{bottom:calc(100% + 8px)}
+}
+@media(max-width:630px){
+    #flight{bottom:72px}#flight #free{min-height:36px;padding:0 13px}
+    .flying #flight{bottom:max(12px,env(safe-area-inset-bottom))}
+    .flight-bar{padding:4px}
+    #flight button{padding:0 8px;min-height:36px;gap:4px}
+    .flight-lens{font-size:12px;padding:0 6px;gap:5px}
+    .flight-lens input{width:16vw}
+    #flight #flight-speed{gap:3px;padding:0 4px}
+    #flight #flight-speed svg{width:16px}
+    .flight-lens .lens-label{display:none}
+    .flight-pad{bottom:calc(108px + env(safe-area-inset-bottom));--key:43px}
+    .flight-guide{font-size:11px;padding:6px 10px}
+}
+@media(max-height:520px){
+    .flight-guide{display:none}.flight-pad{bottom:78px;--key:40px}
+    .flying #flight{bottom:12px}
+}
 </style>
 <link rel="stylesheet" href="../../css/solar.css">
 </head><body>
@@ -57,6 +110,36 @@ body.failed output{padding:0 20px}
     </svg>
     <span>自動旋轉</span>
 </button>
+<div id="flight" hidden>
+    <div class="flight-guide in-flight" id="flight-help">
+        <span class="key-help">拖曳轉頭 · 右鍵平移 · 滾輪前後 · 連點兩下靠近<br>WASD 移動　Q 下降 · E 上升　方向鍵轉頭</span>
+        <span class="touch-help">拖曳轉頭 · 雙指平移或縮放 · 連點兩下靠近</span>
+    </div>
+    <div class="flight-bar">
+        <button id="free" type="button" aria-describedby="flight-help" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m17 7-3.25 6.75L7 17l3.25-6.75Z"/></svg>
+            <span>自由模式</span>
+        </button>
+        <button class="in-flight" id="flight-reset" type="button">回起點</button>
+        <button class="in-flight" id="flight-speed" type="button" title="切換移動速度">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3Zm9-5 4-5"/><circle cx="12" cy="13" r="1"/></svg>
+            <span>標準</span>
+        </button>
+        <label class="flight-lens in-flight"><span class="lens-label">視角</span>
+            <input id="flight-fov" type="range" min="18" max="105" aria-label="鏡頭視角"><span id="flight-angle"></span>
+        </label>
+    </div>
+    <div class="flight-pad flight-move in-flight" role="group" aria-label="按住移動">
+        <button data-code="KeyW" aria-label="前進" title="前進 W">↑</button>
+        <button data-code="KeyA" aria-label="向左平移" title="向左 A">←</button>
+        <button data-code="KeyS" aria-label="後退" title="後退 S">↓</button>
+        <button data-code="KeyD" aria-label="向右平移" title="向右 D">→</button>
+    </div>
+    <div class="flight-pad flight-up in-flight" role="group" aria-label="按住升降">
+        <button data-code="KeyE" title="上升 E">上升</button>
+        <button data-code="KeyQ" title="下降 Q">下降</button>
+    </div>
+</div>
 <nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button><button>周邊</button></nav>
 <div class="site-labels" aria-label="周邊近景" hidden><button>長春街 · 6 m</button><button>長春街 · 12 m</button><button>冷水坑溪</button></div>
 <script>

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.140",
-  "timestamp": 1797576419243,
-  "generatedAt": "2026-12-18T06:46:59.243Z",
+  "version": "1.0.142",
+  "timestamp": 1797587473680,
+  "generatedAt": "2026-12-18T09:51:13.680Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "959f22cff2e4",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "f78af34cd023",
-      "size": 11408,
-      "mtime": 1797576365915.4062
+      "hash": "b25229597606",
+      "size": 12876,
+      "mtime": 1797587449162.9038
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1469,14 +1469,14 @@
       "mtime": 1797507999228.706
     },
     "assets/models/viewer.html": {
-      "hash": "c94b226718d1",
-      "size": 5814,
-      "mtime": 1797576209312.4143
+      "hash": "aa5e2738f7ce",
+      "size": 10931,
+      "mtime": 1797587007993.6018
     },
     "assets/models/viewer.js": {
-      "hash": "8c3e2cfd7eb1",
-      "size": 19769,
-      "mtime": 1797576308394.3538
+      "hash": "8fd19955843c",
+      "size": 20287,
+      "mtime": 1797587438050.2405
     },
     "assets/models/reveal.js": {
       "hash": "3413d7db4bd8",
@@ -1487,6 +1487,16 @@
       "hash": "5ede50c201f7",
       "size": 10173,
       "mtime": 1797576125130.7585
+    },
+    "assets/models/free-camera.js": {
+      "hash": "daeac98bf0a8",
+      "size": 10934,
+      "mtime": 1797587067974.5435
+    },
+    "assets/models/cityscape.js": {
+      "hash": "0a58708fa5c4",
+      "size": 11627,
+      "mtime": 1797587449431.6191
     }
   }
 }

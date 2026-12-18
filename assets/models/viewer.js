@@ -1,4 +1,6 @@
+import { addCityscape } from './cityscape.js';
 import { reveal } from './reveal.js';
+import { freeCamera } from './free-camera.js';
 import { solarControls } from '../../js/solar-controls.js?v=2';
 import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=6';
 import * as T from '../vendor/three/three.module.min.js';
@@ -10,7 +12,7 @@ r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 r.shadowMap.autoUpdate = false;
 const sc = new T.Scene();
-const cam = new T.PerspectiveCamera(29, 1, 0.14, 700);
+const cam = new T.PerspectiveCamera(29, 1, 0.14, 1150);
 const sun = new T.DirectionalLight(0xfff3e0, 2.25);
 sun.position.set(0, 100, 0);
 sun.target.position.y = 24;
@@ -67,14 +69,15 @@ const sky = new T.Mesh(
    vec2 uv=d.xz/(.19+max(d.y,0.))*.34;
    float c=texture2D(clouds,uv).b*.68+texture2D(clouds,uv*3.1).b*.32;
    vec3 blue=mix(vec3(.85,.92,.98),vec3(.14,.41,.74),pow(h,.68));
-   // 01n.jpg: pale western afterglow beneath a deep blue sky.
-   float west=pow(max(0.,dot(d,vec3(-.62,0.,.7846))),3.);
+   // Keep the pale afterglow on the sun's side at both dawn and sunset.
+   vec2 bearing=sunlight.xz/max(.01,length(sunlight.xz));
+   float glow=pow(max(0.,dot(d.xz,bearing)),3.);
    float altitude=max(d.y,0.);
    float wisp=texture2D(clouds,vec2(d.x*.62+d.z*.48,d.y*6.)).b-.5;
    float band=max(0.,altitude+.034*wisp);
    vec3 evening=vec3(.002,.005,.014)
        + (.12+.88*twilight)*(vec3(.083,.202,.414)*exp(-band*band*36.)
-       + vec3(1.02,.62,.32)*(.14+west)*exp(-band*band*112.));
+       + vec3(1.02,.62,.32)*(.14+glow)*exp(-band*band*112.));
    evening+=twilight*vec3(.056,.036,.031)*smoothstep(.1,.39,wisp)*exp(-band*7.);
    float haze=smoothstep(.52,.81,c)*.39*smoothstep(.0,.17,h);
    vec3 color=mix(mix(blue,vec3(1.),haze),evening*(1.+haze*.55),dusk);
@@ -85,15 +88,8 @@ const sky = new T.Mesh(
           (.42*pow(toward,65.)+1.2*smoothstep(.99996,.99999,toward));
    vec3 trees=texture2D(forest,vec2(a*2.+.033,.72+d.y*1.05),.45).rgb;
    color=mix(color,trees*mix(1.12,.095,dusk),garden*(1.-smoothstep(.03,.23,d.y))*.83);
-   // Keep the distant terrain in shadow and soften the edge of the ground plane.
-   // Explicit mip levels prevent seams where the panorama angle wraps.
-   if (dusk>0. && garden<.5 && d.y<.067) {
-       vec3 line=textureLod(forest,vec2(a*12.+.033,.552+d.y*6.91),1.5).rgb;
-       float silhouette=(1.-smoothstep(.075,.28,line.b))*(1.-smoothstep(.055,.067,d.y));
-       vec3 skyline=mix(color,vec3(.014,.019,.024)+line*.12,silhouette);
-       skyline=mix(skyline,vec3(.016,.021,.028),1.-smoothstep(.0,.028,d.y));
-       color=mix(color,skyline,dusk);
-   }
+   // Distant light scattered at the city horizon.
+   color+=vec3(.029,.046,.078)*dusk*exp(-abs(d.y)*13.);
    gl_FragColor=vec4(color,1.);
    #include <colorspace_fragment>
  }`,
@@ -102,6 +98,7 @@ const sky = new T.Mesh(
 sky.frustumCulled = false;
 sky.renderOrder = -10;
 sc.add(sky);
+addCityscape(sky, ground);
 
 const bearing = (122.68 * Math.PI) / 180;
 const plan = (x, y, z) =>
@@ -148,7 +145,7 @@ function mirrors() {
         const range = cam.position.distanceTo(mesh.geometry.boundingSphere.center);
         if (stream) {
             // The creek's large bounding sphere encloses the lobby and garden.
-            if (focus === 4 || focus === 6 || focus === 7) continue;
+            if (!free.active && (focus === 4 || focus === 6 || focus === 7)) continue;
             animated = true;
         }
         if (range > (stream ? 86 : 68)) continue;
@@ -162,10 +159,10 @@ function mirrors() {
         reflected.projectionMatrix.copy(cam.projectionMatrix);
         reflected.updateMatrixWorld();
         xsProjection.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
-        // Keep the plaza and tree reflections, omitting the infinite backdrop at the entrance.
+        // Hide the sky dome alone so its city and park children remain in planar reflections.
         const showGround = ground.visible;
         if (!water) ground.visible = false;
-        sky.visible = false;
+        sky.material.visible = false;
         mesh.visible = false;
         if (!water) exterior.trim.visible = false;
         r.clippingPlanes = [plane];
@@ -175,7 +172,7 @@ function mirrors() {
         r.setRenderTarget(null);
         r.clippingPlanes = [];
         ground.visible = showGround;
-        sky.visible = true;
+        sky.material.visible = true;
         mesh.visible = true;
         if (!water) exterior.trim.visible = true;
         xsMirror.value = target.texture;
@@ -189,6 +186,7 @@ function frame(seconds) {
 // Orbit the camera only. True north, solar direction and cached shadows stay fixed.
 const orbit = document.querySelector('#orbit');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const free = freeCamera(cam, canvas, () => draw(), reducedMotion);
 const degreesPerSecond = 5;
 let autoOrbit = !reducedMotion.matches;
 let orbitTime = 0;
@@ -212,7 +210,9 @@ reducedMotion.addEventListener('change', () => {
 
 let lastFrame = 0;
 function tick(ms) {
-    if (autoOrbit && focus === 0 && !document.hidden) {
+    if (free.active && !document.hidden && free.update(ms)) {
+        draw();
+    } else if (!free.active && autoOrbit && focus === 0 && !document.hidden) {
         if (orbitTime) {
             const dt = Math.min(100, ms - orbitTime) / 1000;
             az = (az - degreesPerSecond * dt) % 360;
@@ -266,7 +266,7 @@ sites.forEach((site, i) => {
     };
 });
 function labelSite() {
-    siteLabels.hidden = focus !== 8 || siteDetail !== null || el < 70 || dist < 140;
+    siteLabels.hidden = free.active || focus !== 8 || siteDetail !== null || el < 70 || dist < 140;
     if (siteLabels.hidden) return;
     sites.forEach(({ pin }, i) => {
         const screen = pin.clone().project(cam);
@@ -280,8 +280,7 @@ function labelSite() {
             x < 0 || x > innerWidth || y < 38 || y > innerHeight - 92 ? 'hidden' : 'visible';
     });
 }
-const draw = () => {
-    if (!ready) return;
+function presetCamera() {
     // setViewOffset changes cam.aspect, so use the viewport for reproducible framing.
     const aspect = innerWidth / innerHeight;
     // Widen the view before backing into the trees on portrait displays.
@@ -329,7 +328,18 @@ const draw = () => {
     const scale = viewHeight / innerHeight;
     const offset = focus === 0 ? -intro * 0.038 * viewHeight : 0;
     cam.setViewOffset(innerWidth, viewHeight, offset, -sy * scale - inset, innerWidth, innerHeight);
-    const garden = focus === 6 && d < 20 && el < 31;
+    return d;
+}
+function draw() {
+    if (!ready) return;
+    let d;
+    if (free.active) {
+        free.apply();
+        d = cam.position.length();
+    } else {
+        d = presetCamera();
+    }
+    const garden = !free.active && focus === 6 && d < 20 && el < 31;
     sky.material.uniforms.garden.value = garden ? 1 : 0;
     ground.visible = !garden;
     sc.fog.near = d + 22;
@@ -338,7 +348,7 @@ const draw = () => {
     mirrors();
     labelSite();
     frame(performance.now() * 0.001);
-};
+}
 function resize() {
     r.setPixelRatio(Math.min(2, devicePixelRatio));
     r.setSize(innerWidth, innerHeight);
@@ -385,13 +395,21 @@ window.onresize = resize;
 canvas.oncontextmenu = (e) => e.preventDefault();
 const drag = new Map();
 canvas.onpointerdown = (e) => {
+    if (free.active) return free.down(e);
     takeControl();
     canvas.setPointerCapture(e.pointerId);
     drag.set(e.pointerId, e);
 };
-canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = (e) => drag.delete(e.pointerId);
+canvas.onlostpointercapture =
+    canvas.onpointercancel =
+    canvas.onpointerup =
+        (e) => {
+            if (free.active) return free.up(e);
+            drag.delete(e.pointerId);
+        };
 const clamp = T.MathUtils.clamp;
 canvas.onpointermove = (e) => {
+    if (free.active) return free.drag(e);
     const last = drag.get(e.pointerId);
     if (!last) return;
     const other = [...drag.values()].find((t) => t !== last);
@@ -409,13 +427,17 @@ canvas.onpointermove = (e) => {
     draw();
 };
 canvas.onwheel = (e) => {
-    takeControl();
     e.preventDefault();
+    if (free.active) return free.wheel(e);
+    takeControl();
     dist = clamp(dist * Math.exp(e.deltaY * 0.0011), focus >= 6 ? 2 : focus === 4 ? 4 : 22, 260);
     draw();
 };
-canvas.ondblclick = () => view(0);
+canvas.ondblclick = () => {
+    if (!free.active) view(0);
+};
 window.onkeydown = (e) => {
+    if (free.active) return free.keydown(e);
     if (e.key === 'Escape') view(0);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') takeControl();
     if (e.key === 'ArrowLeft') az -= 8;
@@ -490,6 +512,10 @@ async function loadModel() {
             draw();
         }
     }
+    free.enable(gl.scene, () => {
+        drag.clear();
+        takeControl();
+    });
     if (embedded) window.frameElement.dispatchEvent(new Event('modelready'));
     window.ready = true;
     requestAnimationFrame(tick);
