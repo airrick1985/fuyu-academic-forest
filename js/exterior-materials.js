@@ -14,6 +14,10 @@ uniform mat4 xsProjection;
 uniform float xsMirrorMix;
 
 vec3 environment(vec3 ray, float height, float blur) {
+#ifdef XS_OPEN_SKY
+    // Attenuate grazing light under overhangs without adding an artificial horizon.
+    return skyRadiance(ray, blur) * mix(.38, .95, smoothstep(-.34, .47, ray.y));
+#else
     float u = atan(ray.z,ray.x) * 0.15915494 + .535;
     // Project onto a distant skyline and a nearer belt of trees. The apparent
     // horizon drops as the observation point rises from the lobby to the crown.
@@ -33,6 +37,7 @@ vec3 environment(vec3 ray, float height, float blur) {
     float glint = pow(max(0.,dot(ray,xsSun)), 400. / (1. + blur * 4.));
     daylight += vec3(1.,.80,.54) * glint * smoothstep(.0,.1,xsSun.y) * 1.45;
     return mix(daylight,dusk,xsNight);
+#endif
 }
 
 vec3 localReflection(vec3 fallbackColor, vec2 distortion) {
@@ -59,10 +64,12 @@ float incidence = clamp(dot(paneN,eyeRay),0.,1.);
 float fresnel = pow(1.-incidence,5.);
 vec3 reflected = reflect(-eyeRay,paneN);
 vec3 surroundings = environment(reflected,xsPosition.y,.24);
+#ifndef XS_OPEN_SKY
 float lobby = 1.-smoothstep(2.,9.,xsPosition.y);
 surroundings = mix(surroundings,texture2D(xsTrees,vec2(
     atan(reflected.z,reflected.x)*.15915494+.675,asin(clamp(reflected.y,-1.,1.))*.31831+.5)).rgb
     *mix(1.24,.16,xsNight),lobby*.67);
+#endif
 #ifdef XS_LOBBY
     surroundings = localReflection(surroundings,bend*.65);
 #endif
@@ -249,7 +256,7 @@ outgoingLight = (satin * mix(1.,.32,xsNight)*(.95+grain*.07) + xsNight*rose*warm
     + vec3(1.,.77,.61)*edge*.145;
 `;
 
-export function finishExterior(root, urls) {
+export function finishExterior(root, { city, forest, atmosphere }) {
     const loader = new THREE.TextureLoader();
     const noise = noiseTexture();
     const uniforms = {
@@ -263,13 +270,14 @@ export function finishExterior(root, urls) {
         xsCity: { value: null },
     };
     const ready = Promise.all(
-        ['city', 'forest'].map(async (key, i) => {
-            const tex = await loader.loadAsync(urls[key]);
+        (atmosphere ? [] : [city, forest]).map(async (url, i) => {
+            const tex = await loader.loadAsync(url);
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.wrapS = THREE.RepeatWrapping;
             uniforms[i ? 'xsTrees' : 'xsCity'].value = tex;
         }),
     );
+    const skyShader = atmosphere ? '#define XS_OPEN_SKY\n' + atmosphere.glsl : '';
     const mirrors = {};
     let trim;
     const mirrorUniforms = () => ({
@@ -342,9 +350,10 @@ export function finishExterior(root, urls) {
                   : windowPane
                     ? glazing
                     : '';
-        m.customProgramCacheKey = () => 'xuesen-' + (m.alphaTest ? 'foliage' : name);
+        m.customProgramCacheKey = () =>
+            (atmosphere ? 'xuesen-sky-' : 'xuesen-') + (m.alphaTest ? 'foliage' : name);
         m.onBeforeCompile = (shader) => {
-            Object.assign(shader.uniforms, uniforms, projected);
+            Object.assign(shader.uniforms, uniforms, projected, atmosphere?.uniforms);
             shader.vertexShader =
                 'varying vec3 xsPosition;\n' +
                 shader.vertexShader.replace(
@@ -354,6 +363,7 @@ export function finishExterior(root, urls) {
             const defines = guard ? '#define XS_GUARD\n' : front ? '#define XS_LOBBY\n' : '';
             shader.fragmentShader =
                 defines +
+                skyShader +
                 optics +
                 (lighting ? nightFunctions : '') +
                 (pond || stream ? waterNormals : '') +

@@ -1,8 +1,7 @@
-import { addCityscape } from './cityscape.js';
 import { reveal } from './reveal.js';
 import { freeCamera } from './free-camera.js';
 import { solarControls } from '../../js/solar-controls.js?v=2';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=6';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=7';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -12,7 +11,7 @@ r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 r.shadowMap.autoUpdate = false;
 const sc = new T.Scene();
-const cam = new T.PerspectiveCamera(29, 1, 0.14, 1150);
+const cam = new T.PerspectiveCamera(29, 1, 0.14, 700);
 const sun = new T.DirectionalLight(0xfff3e0, 2.25);
 sun.position.set(0, 100, 0);
 sun.target.position.y = 24;
@@ -26,79 +25,103 @@ sun.shadow.bias = -0.00011;
 sun.shadow.radius = 2;
 const hemi = new T.HemisphereLight(0xfffdff, 0xb3bacd, 2.3);
 sc.add(hemi);
-const ground = new T.Mesh(
-    new T.PlaneGeometry(2800, 2800),
-    new T.MeshStandardMaterial({ color: 0xb1b3b4, roughness: 1 }),
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.04;
-ground.receiveShadow = true;
-sc.add(ground);
 sc.fog = new T.Fog(0xf1eeea, 145, 360);
-// Match the reflected sky to the horizon. The low garden view borrows a distant
-// tree line from the same environment as the lobby glazing.
+// Use the same sky for every view and the reflective finishes.
+const atmosphere = {
+    uniforms: {
+        clouds: { value: null },
+        dusk: { value: 0 },
+        twilight: { value: 1 },
+        sunlight: { value: new T.Vector3() },
+        warmth: { value: 0 },
+    },
+    glsl: /* glsl */ `
+    uniform sampler2D clouds;
+    uniform float dusk, warmth, twilight;
+    uniform vec3 sunlight;
+
+    float wisps(vec2 uv, float blur) {
+        return texture2D(clouds, uv, blur).b * .63
+             + texture2D(clouds, uv * 2.67 + .73, blur).b * .26
+             + texture2D(clouds, uv * 6.7, blur).b * .11;
+    }
+    vec3 skyRadiance(vec3 d, float blur) {
+        // Blend three projections so the wisps stay soft at every viewing angle.
+        vec3 p = d * vec3(1.16, 2.18, 1.16);
+        vec3 noise = vec3(wisps(p.zy, blur), wisps(p.xz, blur), wisps(p.xy, blur));
+        float cloud = smoothstep(.565, .835, dot(noise, d*d));
+        float altitude = smoothstep(-.24, .71, d.y);
+        vec3 day = mix(vec3(.715,.869,.976), vec3(.086,.334,.725), altitude);
+        day = mix(day, vec3(.99,.995,1.), cloud * .40);
+
+        vec2 bearing = sunlight.xz / max(.01, length(sunlight.xz));
+        float glow = pow(max(0., dot(d.xz, bearing)), 3.);
+        float band = exp(-d.y*d.y*21.);
+        float toward = max(0., dot(d, sunlight));
+        day = mix(day, vec3(1.,.52,.25), warmth * band * (.22+.58*glow));
+        day += vec3(1.,.81,.51) * smoothstep(0.,.035,sunlight.y) *
+               (.42*pow(toward,65.)+1.2*smoothstep(.99996,.99999,toward));
+
+        vec3 night = mix(vec3(.016,.038,.085),vec3(.002,.005,.016),altitude);
+        float afterglow = smoothstep(-.41, -.035, sunlight.y);
+        night += (.11+.89*twilight) * band * (vec3(.05,.104,.23)
+               + vec3(.85,.415,.205) * (.12+glow) * band * band * afterglow);
+        night += cloud * vec3(.043,.059,.088) * (.17+.83*twilight);
+        return mix(day, night, dusk);
+    }`,
+};
 const sky = new T.Mesh(
     new T.SphereGeometry(525, 40, 24),
     new T.ShaderMaterial({
         depthWrite: false,
         side: T.BackSide,
-        uniforms: {
-            clouds: { value: null },
-            forest: { value: null },
-            dusk: { value: 0 },
-            twilight: { value: 1 },
-            sunlight: { value: new T.Vector3() },
-            warmth: { value: 0 },
-            garden: { value: 0 },
-        },
+        uniforms: atmosphere.uniforms,
         vertexShader: `
- varying vec3 ray;
- void main(){
-   ray=position;
-   gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);
- }`,
+        varying vec3 ray;
+        void main() {
+            ray = position;
+            gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.);
+        }`,
         fragmentShader: `
- varying vec3 ray;
- uniform sampler2D clouds,forest;
- uniform float dusk,garden,warmth,twilight;
- uniform vec3 sunlight;
- void main(){
-   vec3 d=normalize(ray);
-   float h=clamp(d.y*1.87,0.,1.);
-   float a=atan(d.z,d.x)*.159155+.675;
-   vec2 uv=d.xz/(.19+max(d.y,0.))*.34;
-   float c=texture2D(clouds,uv).b*.68+texture2D(clouds,uv*3.1).b*.32;
-   vec3 blue=mix(vec3(.85,.92,.98),vec3(.14,.41,.74),pow(h,.68));
-   // Keep the pale afterglow on the sun's side at both dawn and sunset.
-   vec2 bearing=sunlight.xz/max(.01,length(sunlight.xz));
-   float glow=pow(max(0.,dot(d.xz,bearing)),3.);
-   float altitude=max(d.y,0.);
-   float wisp=texture2D(clouds,vec2(d.x*.62+d.z*.48,d.y*6.)).b-.5;
-   float band=max(0.,altitude+.034*wisp);
-   vec3 evening=vec3(.002,.005,.014)
-       + (.12+.88*twilight)*(vec3(.083,.202,.414)*exp(-band*band*36.)
-       + vec3(1.02,.62,.32)*(.14+glow)*exp(-band*band*112.));
-   evening+=twilight*vec3(.056,.036,.031)*smoothstep(.1,.39,wisp)*exp(-band*7.);
-   float haze=smoothstep(.52,.81,c)*.39*smoothstep(.0,.17,h);
-   vec3 color=mix(mix(blue,vec3(1.),haze),evening*(1.+haze*.55),dusk);
-   float toward=max(0.,dot(d,sunlight));
-   float horizon=warmth*(1.-dusk)*pow(1.-h,2.);
-   color=mix(color,vec3(1.,.47,.20),horizon*(.24+.58*pow(toward,5.)));
-   color+=vec3(1.,.81,.51)*smoothstep(0.,.035,sunlight.y)*
-          (.42*pow(toward,65.)+1.2*smoothstep(.99996,.99999,toward));
-   vec3 trees=texture2D(forest,vec2(a*2.+.033,.72+d.y*1.05),.45).rgb;
-   color=mix(color,trees*mix(1.12,.095,dusk),garden*(1.-smoothstep(.03,.23,d.y))*.83);
-   // Distant light scattered at the city horizon.
-   color+=vec3(.029,.046,.078)*dusk*exp(-abs(d.y)*13.);
-   gl_FragColor=vec4(color,1.);
-   #include <colorspace_fragment>
- }`,
+        varying vec3 ray;
+        ${atmosphere.glsl}
+        void main() {
+            gl_FragColor = vec4(skyRadiance(normalize(ray), 0.), 1.);
+            #include <colorspace_fragment>
+        }`,
     }),
 );
 sky.frustumCulled = false;
 sky.renderOrder = -10;
 sc.add(sky);
-addCityscape(sky, ground);
+
+// Neutral matte ground receives the building's moving shadow. Fade into the
+// same sky at the far plane, leaving the site and surveyed roads in focus.
+const ground = new T.Mesh(
+    new T.PlaneGeometry(2800, 2800),
+    new T.MeshStandardMaterial({ roughness: 1, fog: false }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.04;
+ground.receiveShadow = true;
+ground.material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, atmosphere.uniforms);
+    shader.fragmentShader =
+        atmosphere.glsl +
+        '\n' +
+        shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            /* glsl */ `
+        vec3 offset = -vViewPosition * mat3(viewMatrix);
+        vec2 groundXZ = cameraPosition.xz + offset.xz;
+        float grain = texture2D(clouds, groundXZ * .13).b - .5;
+        outgoingLight *= 1. + grain * .052;
+        float mist = smoothstep(65., 450., length(groundXZ));
+        outgoingLight = mix(outgoingLight, skyRadiance(normalize(offset), 3.), mist);
+        #include <opaque_fragment>`,
+        );
+};
+sc.add(ground);
 
 const bearing = (122.68 * Math.PI) / 180;
 const plan = (x, y, z) =>
@@ -159,10 +182,8 @@ function mirrors() {
         reflected.projectionMatrix.copy(cam.projectionMatrix);
         reflected.updateMatrixWorld();
         xsProjection.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
-        // Hide the sky dome alone so its city and park children remain in planar reflections.
-        const showGround = ground.visible;
-        if (!water) ground.visible = false;
-        sky.material.visible = false;
+        // Where no local geometry is reflected, the surface shader supplies the sky.
+        sky.visible = false;
         mesh.visible = false;
         if (!water) exterior.trim.visible = false;
         r.clippingPlanes = [plane];
@@ -171,8 +192,7 @@ function mirrors() {
         r.render(sc, reflected);
         r.setRenderTarget(null);
         r.clippingPlanes = [];
-        ground.visible = showGround;
-        sky.material.visible = true;
+        sky.visible = true;
         mesh.visible = true;
         if (!water) exterior.trim.visible = true;
         xsMirror.value = target.texture;
@@ -339,9 +359,6 @@ function draw() {
     } else {
         d = presetCamera();
     }
-    const garden = !free.active && focus === 6 && d < 20 && el < 31;
-    sky.material.uniforms.garden.value = garden ? 1 : 0;
-    ground.visible = !garden;
     sc.fog.near = d + 22;
     sc.fog.far = d + 135;
     if (r.shadowMap.needsUpdate && d < 75) frame(0);
@@ -372,7 +389,7 @@ function illuminate(light) {
         .set(0xedf4fd)
         .lerp(new T.Color(0xffd9b3), warmth * 0.63)
         .lerp(new T.Color(0x222934), dusk);
-    ground.material.color.set(0xb8b9b6).lerp(new T.Color(0x444856), dusk);
+    ground.material.color.set(0xbcbab4).lerp(new T.Color(0x555e6b), dusk);
     r.shadowMap.needsUpdate = true;
     draw();
 }
@@ -445,7 +462,7 @@ window.onkeydown = (e) => {
     draw();
 };
 resize();
-// The offline export embeds the same GLB and textures used by the website.
+// The offline export embeds the same GLB used by the website.
 async function loadModel() {
     const loader = new GLTFLoader();
     const data = document.getElementById('data');
@@ -481,14 +498,9 @@ async function loadModel() {
         ground.geometry = new T.ShapeGeometry(field);
     }
     sc.add(gl.scene);
-    const texture = (name) =>
-        data
-            ? 'data:image/jpeg;base64,' + document.getElementById(name).textContent
-            : './light/' + name + '.jpg';
-    exterior = finishExterior(gl.scene, { city: texture('city'), forest: texture('forest') });
+    exterior = finishExterior(gl.scene, { atmosphere });
     await exterior.ready;
-    sky.material.uniforms.clouds.value = exterior.skyMaps.noise;
-    sky.material.uniforms.forest.value = exterior.skyMaps.trees.value;
+    atmosphere.uniforms.clouds.value = exterior.skyMaps.noise;
     sc.traverse((o) => {
         if (o.isLight || o === exterior.mirrors.pond.mesh || o === exterior.mirrors.creek?.mesh)
             o.layers.enable(1);

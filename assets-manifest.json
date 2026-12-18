@@ -1,7 +1,7 @@
 {
-  "version": "1.0.142",
-  "timestamp": 1797587473680,
-  "generatedAt": "2026-12-18T09:51:13.680Z",
+  "version": "1.0.143",
+  "timestamp": 1797588399563,
+  "generatedAt": "2026-12-18T10:06:39.563Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "959f22cff2e4",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "b25229597606",
-      "size": 12876,
-      "mtime": 1797587449162.9038
+      "hash": "8bdd59de11f2",
+      "size": 12805,
+      "mtime": 1797588352811.5725
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1429,9 +1429,9 @@
       "mtime": 1774155032212.1345
     },
     "js/exterior-materials.js": {
-      "hash": "874005440acb",
-      "size": 18313,
-      "mtime": 1797576308429.0813
+      "hash": "1c7038697513",
+      "size": 18748,
+      "mtime": 1797588209616.9316
     },
     "js/google-map.js": {
       "hash": "6c25f4288ea5",
@@ -1474,9 +1474,9 @@
       "mtime": 1797587007993.6018
     },
     "assets/models/viewer.js": {
-      "hash": "8fd19955843c",
-      "size": 20287,
-      "mtime": 1797587438050.2405
+      "hash": "56988f3ee3f3",
+      "size": 20539,
+      "mtime": 1797588385845.211
     },
     "assets/models/reveal.js": {
       "hash": "3413d7db4bd8",
@@ -1492,11 +1492,6 @@
       "hash": "daeac98bf0a8",
       "size": 10934,
       "mtime": 1797587067974.5435
-    },
-    "assets/models/cityscape.js": {
-      "hash": "0a58708fa5c4",
-      "size": 11627,
-      "mtime": 1797587449431.6191
     }
   }
 }
