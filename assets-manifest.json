@@ -1,7 +1,7 @@
 {
-  "version": "1.0.138",
-  "timestamp": 1797509269975,
-  "generatedAt": "2026-12-17T12:07:49.975Z",
+  "version": "1.0.140",
+  "timestamp": 1797576419243,
+  "generatedAt": "2026-12-18T06:46:59.243Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "959f22cff2e4",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "42e538b12dc7",
-      "size": 1316,
-      "mtime": 1796035347759.275
+      "hash": "f78af34cd023",
+      "size": 11408,
+      "mtime": 1797576365915.4062
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1224,9 +1224,9 @@
       "mtime": 1797504050633.2551
     },
     "assets/models/xuesen.glb": {
-      "hash": "90ca87241030",
-      "size": 8575992,
-      "mtime": 1797508258807.7708
+      "hash": "7261c75c1067",
+      "size": 8877684,
+      "mtime": 1797576310849.6973
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1429,14 +1429,14 @@
       "mtime": 1774155032212.1345
     },
     "js/exterior-materials.js": {
-      "hash": "b09be758afaf",
-      "size": 16285,
-      "mtime": 1797507926206.6487
+      "hash": "874005440acb",
+      "size": 18313,
+      "mtime": 1797576308429.0813
     },
     "js/google-map.js": {
-      "hash": "c5c37b337dc0",
-      "size": 68252,
-      "mtime": 1797508317380.63
+      "hash": "6c25f4288ea5",
+      "size": 68582,
+      "mtime": 1797576083685.8022
     },
     "js/pwa-register.js": {
       "hash": "91bbc303b6c0",
@@ -1459,9 +1459,9 @@
       "mtime": 1797507926536.2534
     },
     "js/solar-controls.js": {
-      "hash": "6db8279c43f2",
-      "size": 5325,
-      "mtime": 1797507926015.1414
+      "hash": "9249a6fa71f3",
+      "size": 5340,
+      "mtime": 1797575131971.91
     },
     "js/solar.js": {
       "hash": "bbf4d830d1e6",
@@ -1469,19 +1469,24 @@
       "mtime": 1797507999228.706
     },
     "assets/models/viewer.html": {
-      "hash": "b28fa99b0ae4",
-      "size": 4851,
-      "mtime": 1797509164180.812
+      "hash": "c94b226718d1",
+      "size": 5814,
+      "mtime": 1797576209312.4143
     },
     "assets/models/viewer.js": {
-      "hash": "9fea58efd0ca",
-      "size": 15516,
-      "mtime": 1797509164367.6934
+      "hash": "8c3e2cfd7eb1",
+      "size": 19769,
+      "mtime": 1797576308394.3538
     },
     "assets/models/reveal.js": {
       "hash": "3413d7db4bd8",
       "size": 6099,
       "mtime": 1797509065689.3257
+    },
+    "js/exterior-night.js": {
+      "hash": "5ede50c201f7",
+      "size": 10173,
+      "mtime": 1797576125130.7585
     }
   }
 }

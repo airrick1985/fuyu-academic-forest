@@ -72,7 +72,7 @@ export function solarControls(host, change, map = false) {
         $('.xs-stats span').textContent =
             directions[Math.round(bearing / 45) % 8] + ' ' + bearing.toFixed(1) + '°';
         $('.xs-stats div:last-child span').textContent = solar.elevation.toFixed(1) + '°';
-        if (active) change(solar);
+        if (active) change({ ...solar, minute });
     }
     function queue() {
         if (!frame) frame = requestAnimationFrame(render);

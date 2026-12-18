@@ -1,6 +1,6 @@
 import { reveal } from './reveal.js';
-import { solarControls } from '../../js/solar-controls.js';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=4';
+import { solarControls } from '../../js/solar-controls.js?v=2';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=6';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -44,6 +44,7 @@ const sky = new T.Mesh(
             clouds: { value: null },
             forest: { value: null },
             dusk: { value: 0 },
+            twilight: { value: 1 },
             sunlight: { value: new T.Vector3() },
             warmth: { value: 0 },
             garden: { value: 0 },
@@ -57,7 +58,7 @@ const sky = new T.Mesh(
         fragmentShader: `
  varying vec3 ray;
  uniform sampler2D clouds,forest;
- uniform float dusk,garden,warmth;
+ uniform float dusk,garden,warmth,twilight;
  uniform vec3 sunlight;
  void main(){
    vec3 d=normalize(ray);
@@ -66,7 +67,15 @@ const sky = new T.Mesh(
    vec2 uv=d.xz/(.19+max(d.y,0.))*.34;
    float c=texture2D(clouds,uv).b*.68+texture2D(clouds,uv*3.1).b*.32;
    vec3 blue=mix(vec3(.85,.92,.98),vec3(.14,.41,.74),pow(h,.68));
-   vec3 evening=mix(vec3(.155,.102,.167),vec3(.006,.014,.052),pow(h,.48));
+   // 01n.jpg: pale western afterglow beneath a deep blue sky.
+   float west=pow(max(0.,dot(d,vec3(-.62,0.,.7846))),3.);
+   float altitude=max(d.y,0.);
+   float wisp=texture2D(clouds,vec2(d.x*.62+d.z*.48,d.y*6.)).b-.5;
+   float band=max(0.,altitude+.034*wisp);
+   vec3 evening=vec3(.002,.005,.014)
+       + (.12+.88*twilight)*(vec3(.083,.202,.414)*exp(-band*band*36.)
+       + vec3(1.02,.62,.32)*(.14+west)*exp(-band*band*112.));
+   evening+=twilight*vec3(.056,.036,.031)*smoothstep(.1,.39,wisp)*exp(-band*7.);
    float haze=smoothstep(.52,.81,c)*.39*smoothstep(.0,.17,h);
    vec3 color=mix(mix(blue,vec3(1.),haze),evening*(1.+haze*.55),dusk);
    float toward=max(0.,dot(d,sunlight));
@@ -76,6 +85,15 @@ const sky = new T.Mesh(
           (.42*pow(toward,65.)+1.2*smoothstep(.99996,.99999,toward));
    vec3 trees=texture2D(forest,vec2(a*2.+.033,.72+d.y*1.05),.45).rgb;
    color=mix(color,trees*mix(1.12,.095,dusk),garden*(1.-smoothstep(.03,.23,d.y))*.83);
+   // Keep the distant terrain in shadow and soften the edge of the ground plane.
+   // Explicit mip levels prevent seams where the panorama angle wraps.
+   if (dusk>0. && garden<.5 && d.y<.067) {
+       vec3 line=textureLod(forest,vec2(a*12.+.033,.552+d.y*6.91),1.5).rgb;
+       float silhouette=(1.-smoothstep(.075,.28,line.b))*(1.-smoothstep(.055,.067,d.y));
+       vec3 skyline=mix(color,vec3(.014,.019,.024)+line*.12,silhouette);
+       skyline=mix(skyline,vec3(.016,.021,.028),1.-smoothstep(.0,.028,d.y));
+       color=mix(color,skyline,dusk);
+   }
    gl_FragColor=vec4(color,1.);
    #include <colorspace_fragment>
  }`,
@@ -93,11 +111,11 @@ const plan = (x, y, z) =>
         -x * Math.cos(bearing) - y * Math.sin(bearing),
     );
 const gardenLights = [
-    [15.91, -1.985, 4, 7],
-    [15.91, 2.295, 4, 7],
+    [15.91, -1.985, 4, 4.5],
+    [15.91, 2.295, 4, 4.5],
     [-23.39, -5.71, 2.1, 7],
     [-20.5, -1.8, 1.7, 4],
-    [24, -1.5, 1.45, 8],
+    [23.6, -2.17, 1.36, 4.6],
 ].map(([x, y, z, power]) => {
     const lamp = new T.PointLight(0xffc586, 0, 8, 2);
     lamp.position.copy(plan(x, y, z));
@@ -107,6 +125,7 @@ const gardenLights = [
 const reflected = new T.PerspectiveCamera();
 const frustum = new T.Frustum();
 const mirrorPlanes = {
+    creek: new T.Plane(new T.Vector3(0, 1, 0), 2.8),
     pond: new T.Plane(new T.Vector3(0, 1, 0), -0.825),
     front: new T.Plane(plan(1, 0, 0), -15.18),
 };
@@ -122,25 +141,33 @@ function mirrors() {
         const { mesh, xsProjection, xsMirror, xsMirrorMix } = mirror;
         const plane = mirrorPlanes[name];
         const distance = plane.distanceToPoint(cam.position);
-        const pond = name === 'pond';
+        const water = name !== 'front';
+        const stream = name === 'creek';
         xsMirrorMix.value = 0;
         if (distance <= 0 || !frustum.intersectsObject(mesh)) continue;
         const range = cam.position.distanceTo(mesh.geometry.boundingSphere.center);
-        if (range > 68) continue;
-        if (pond) animated = true;
+        if (stream) {
+            // The creek's large bounding sphere encloses the lobby and garden.
+            if (focus === 4 || focus === 6 || focus === 7) continue;
+            animated = true;
+        }
+        if (range > (stream ? 86 : 68)) continue;
+        if (water) animated = true;
         const target = (mirror.target ??= new T.WebGLRenderTarget(1024, 768));
         reflected.position.copy(cam.position).addScaledVector(plane.normal, -2 * distance);
         reflected.up.copy(cam.up).reflect(plane.normal);
-        reflected.lookAt(cam.getWorldDirection(new T.Vector3()).reflect(plane.normal).add(reflected.position));
+        reflected.lookAt(
+            cam.getWorldDirection(new T.Vector3()).reflect(plane.normal).add(reflected.position),
+        );
         reflected.projectionMatrix.copy(cam.projectionMatrix);
         reflected.updateMatrixWorld();
         xsProjection.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
         // Keep the plaza and tree reflections, omitting the infinite backdrop at the entrance.
         const showGround = ground.visible;
-        if (!pond) ground.visible = false;
+        if (!water) ground.visible = false;
         sky.visible = false;
         mesh.visible = false;
-        if (!pond) exterior.trim.visible = false;
+        if (!water) exterior.trim.visible = false;
         r.clippingPlanes = [plane];
         r.setRenderTarget(target);
         exterior.update(reflected, performance.now() * 0.001);
@@ -150,9 +177,9 @@ function mirrors() {
         ground.visible = showGround;
         sky.visible = true;
         mesh.visible = true;
-        if (!pond) exterior.trim.visible = true;
+        if (!water) exterior.trim.visible = true;
         xsMirror.value = target.texture;
-        xsMirrorMix.value = pond ? 0.93 : 0.85;
+        xsMirrorMix.value = water ? 0.93 : 0.85;
     }
 }
 function frame(seconds) {
@@ -194,7 +221,7 @@ function tick(ms) {
         orbitTime = ms;
     } else if (animated && !document.hidden && ms - lastFrame > 32) {
         lastFrame = ms;
-        // Retain static colour and depth, drawing only visible fragments of the pond.
+        // Retain static colour and depth, drawing only visible fragments of the two water surfaces.
         r.autoClear = false;
         cam.layers.set(1);
         frame(ms * 0.001);
@@ -222,7 +249,37 @@ const presets = [
     [69, 28, 86, 46, 0],
     [66, 12, 7, 1.25, 0],
     [126, 2, 16.9, 2.45, 0],
+    [212.68, 88, 227, 2.5, 0],
 ];
+const siteLabels = document.querySelector('.site-labels');
+const sites = [
+    { pin: plan(28, 27.75, 0.15), target: [10, 23], view: [27, 42, 66, 1.5, 0] },
+    { pin: plan(46.7, -7, 0.15), target: [41, 1], view: [95, 49, 78, 1.4, 0] },
+    { pin: plan(-28, 6.45, -2.8), target: [-16, 14], view: [318, 24, 45, 0.1, 0] },
+];
+let siteDetail = null;
+sites.forEach((site, i) => {
+    siteLabels.children[i].onclick = () => {
+        siteDetail = site;
+        [az, el, dist, cy, lift] = site.view;
+        draw();
+    };
+});
+function labelSite() {
+    siteLabels.hidden = focus !== 8 || siteDetail !== null || el < 70 || dist < 140;
+    if (siteLabels.hidden) return;
+    sites.forEach(({ pin }, i) => {
+        const screen = pin.clone().project(cam);
+        const label = siteLabels.children[i];
+        const x = ((screen.x + 1) * innerWidth) / 2;
+        const y = ((1 - screen.y) * innerHeight) / 2;
+        label.style.left =
+            T.MathUtils.clamp(x, label.offsetWidth / 2 + 4, innerWidth - label.offsetWidth / 2 - 4) + 'px';
+        label.style.top = y + 'px';
+        label.style.visibility =
+            x < 0 || x > innerWidth || y < 38 || y > innerHeight - 92 ? 'hidden' : 'visible';
+    });
+}
 const draw = () => {
     if (!ready) return;
     // setViewOffset changes cam.aspect, so use the viewport for reproducible framing.
@@ -231,14 +288,25 @@ const draw = () => {
     const portrait = focus === 6 ? T.MathUtils.clamp((0.89 - aspect) / 0.43, 0, 1) : 0;
     const a = ((az + intro * (focus === 4 ? -1.8 : 6)) * Math.PI) / 180,
         e = (Math.min(88, el + portrait * 14) * Math.PI) / 180;
-    const d = dist * (focus === 6 ? 1 + portrait * 0.18 : Math.max(1, (focus === 4 ? 0.415 : 0.665) / aspect));
+    // Fit a tall screen by increasing the lens angle rather than moving past
+    // the far plane. Preserve depth precision for markings on the asphalt.
+    const siteFit = focus === 8 ? Math.max(1, (siteDetail ? 0.85 : 1.27) / aspect) : 1;
+    const d =
+        dist *
+        (focus === 8
+            ? 1
+            : focus === 6
+              ? 1 + portrait * 0.18
+              : Math.max(1, (focus === 4 ? 0.415 : 0.665) / aspect));
     const k = Math.min(lift, d * 0.27);
-    const [x, y] = { 4: [15.22, 0.155], 6: [-22.17, -3.97], 7: [21.5, -0.38] }[focus] || [0, 0];
+    const [x, y] = siteDetail?.target ||
+        { 4: [15.22, 0.155], 6: [-22.17, -3.97], 7: [21.5, -0.38], 8: [4, 8] }[focus] || [0, 0];
     const target = plan(x, y, cy - k + intro * (focus === 4 ? 1.4 : 3.2));
     cam.position
         .set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), -d * Math.cos(e) * Math.cos(a))
         .add(target);
     cam.position.y = Math.max(1.55, cam.position.y);
+    cam.near = Math.max(0.14, (cam.position.y - 60) * 0.15);
     cam.lookAt(target);
     cam.fov =
         focus === 6
@@ -248,6 +316,8 @@ const draw = () => {
               : focus === 4
                 ? 50.5 + intro * 27
                 : 29 + intro * 0.35;
+    if (siteFit > 1)
+        cam.fov = T.MathUtils.radToDeg(2 * Math.atan(siteFit * Math.tan(T.MathUtils.degToRad(cam.fov / 2))));
     const sy = (k * innerHeight) / (d * 2 * Math.tan((cam.fov * Math.PI) / 360));
     // Keep the building below the sliders on narrow portrait displays.
     const panel = document.querySelector('#xs-panel');
@@ -266,6 +336,7 @@ const draw = () => {
     sc.fog.far = d + 135;
     if (r.shadowMap.needsUpdate && d < 75) frame(0);
     mirrors();
+    labelSite();
     frame(performance.now() * 0.001);
 };
 function resize() {
@@ -279,22 +350,25 @@ function illuminate(light) {
     document.body.classList.toggle('night', dusk > 0.5);
     document.querySelector('#time').textContent = dusk > 0.5 ? '☀　日景' : '☾　夜景';
     if (!exterior) return;
-    setSunlight({ sun, hemi, exterior }, light);
+    const levels = setSunlight({ sun, hemi, exterior }, light);
     for (const [m, day, night] of lights) m.emissive.lerpColors(day, night, dusk);
     const skyParams = sky.material.uniforms;
     skyParams.sunlight.value.set(east, up, -north);
     skyParams.warmth.value = warmth;
     skyParams.dusk.value = dusk;
+    skyParams.twilight.value = levels.sky;
     for (const { lamp, power } of gardenLights) lamp.intensity = power * dusk;
     sc.fog.color
         .set(0xedf4fd)
         .lerp(new T.Color(0xffd9b3), warmth * 0.63)
-        .lerp(new T.Color(0x6e596e), dusk);
-    ground.material.color.set(0xb8b9b6).lerp(new T.Color(0x5b6476), dusk);
+        .lerp(new T.Color(0x222934), dusk);
+    ground.material.color.set(0xb8b9b6).lerp(new T.Color(0x444856), dusk);
     r.shadowMap.needsUpdate = true;
     draw();
 }
 function view(i) {
+    if (i === 8 && !document.querySelector('#xs-panel').hidden) document.querySelector('.xs-toggle').click();
+    siteDetail = null;
     focus = i;
     setOrbit(autoOrbit);
     document.body.classList.toggle('close', i === 4 || i === 3 || i >= 6);
@@ -329,7 +403,7 @@ canvas.onpointermove = (e) => {
         lift = 0;
     } else {
         az -= (e.clientX - last.clientX) * 0.32;
-        el = clamp(el + (e.clientY - last.clientY) * 0.22, -18, 85);
+        el = clamp(el + (e.clientY - last.clientY) * 0.22, -18, 88);
     }
     drag.set(e.pointerId, e);
     draw();
@@ -355,13 +429,35 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=6');
+        : await loader.loadAsync('./xuesen.glb?v=7');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
         if (m.userData.xuesenGlow)
             lights.push([m, m.emissive.clone(), new T.Color().fromArray(m.userData.xuesenGlow)]);
     });
+    // Ground lies in XY before the -90° rotation. Cut out the surveyed
+    // watercourse so it can sit below street level, including under the bridge.
+    if (gl.scene.userData.creekBank) {
+        const field = new T.Shape(
+            [
+                [-1400, -1400],
+                [-1400, 1400],
+                [1400, 1400],
+                [1400, -1400],
+            ].map(([x, y]) => new T.Vector2(x, y)),
+        );
+        field.holes.push(
+            new T.Path(
+                gl.scene.userData.creekBank.map(([x, y]) => {
+                    const v = plan(x, y, 0);
+                    return new T.Vector2(v.x, -v.z);
+                }),
+            ),
+        );
+        ground.geometry.dispose();
+        ground.geometry = new T.ShapeGeometry(field);
+    }
     sc.add(gl.scene);
     const texture = (name) =>
         data
@@ -372,7 +468,8 @@ async function loadModel() {
     sky.material.uniforms.clouds.value = exterior.skyMaps.noise;
     sky.material.uniforms.forest.value = exterior.skyMaps.trees.value;
     sc.traverse((o) => {
-        if (o.isLight || o === exterior.mirrors.pond.mesh) o.layers.enable(1);
+        if (o.isLight || o === exterior.mirrors.pond.mesh || o === exterior.mirrors.creek?.mesh)
+            o.layers.enable(1);
     });
     illuminate(solar);
     ready = true;

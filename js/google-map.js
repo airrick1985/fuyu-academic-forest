@@ -7,8 +7,8 @@
  * 這支是 ES module，只會執行一次；SPA 切頁回來時由 js/spa-router.js 呼叫 window.initGoogleMap3D() 重新啟動。
  */
 import * as THREE from '../assets/vendor/three/three.module.min.js';
-import { finishExterior, setSunlight } from './exterior-materials.js?v=4';
-import { solarControls } from './solar-controls.js';
+import { finishExterior, setSunlight } from './exterior-materials.js?v=6';
+import { solarControls } from './solar-controls.js?v=2';
 import { site as solarSite } from './solar.js';
 import { GLTFLoader } from '../assets/vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../assets/vendor/three/addons/loaders/DRACOLoader.js';
@@ -38,7 +38,7 @@ const CONFIG = {
     //   模型已轉成真北、原點在塔樓中心地面；位置是用 1F 地界線對國土測繪中心圖資算出來的，不是目測。
     //   網址參數：?model=none 改看示意量體、?model=<路徑> 試別的模型、?tune=1 開校正滑桿。
     model: {
-        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=6'),  // 換同名模型時把 v 加 1
+        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=7'),  // 換同名模型時把 v 加 1
         headingDeg: num('heading', 0),    // 模型轉向（從正北順時針，度）
         offsetEast: num('east', 4.09),    // 相對 site 座標往東平移（公尺，負值＝往西）
         offsetNorth: num('north', 0.2),   // 往北平移（公尺）
@@ -389,6 +389,11 @@ async function loadSiteModel() {
             draco.setDecoderPath(new URL('assets/vendor/three/draco/', document.baseURI).href);
             loader.setDRACOLoader(draco);
             const gltf = await loader.loadAsync(new URL(cfg.url, document.baseURI).href);
+            // The map already supplies roads and water. Avoid drawing over its labels
+            // or using the extended street bounds to recenter the building.
+            for (const child of [...gltf.scene.children]) {
+                if (child.material?.name.startsWith('Site ')) child.removeFromParent();
+            }
             const wrap = new THREE.Group();
             gltf.scene.rotation.x = Math.PI / 2;   // glTF 是 Y 軸朝上，地圖是 Z 軸朝上
             wrap.add(gltf.scene);

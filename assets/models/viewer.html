@@ -35,6 +35,13 @@ body.scanning :is(.xs-solar,nav,#time,#orbit,aside){opacity:0;transition:none}
 body.failed nav,body.failed #time,body.failed .xs-solar,body.failed aside,body.failed canvas{display:none}
 body.failed output{padding:0 20px}
 
+.site-labels{pointer-events:none;color:#fff;position:absolute;inset:0;overflow:hidden}
+.site-labels button{color:#fff;pointer-events:auto;position:absolute;transform:translate(-50%,-50%);padding:5px 11px;border-radius:6px;background:#233831e8;font:500 13px system-ui;white-space:nowrap;box-shadow:0 1px 6px #0002}
+.site-labels button:last-child{background:#155464ec;letter-spacing:.09em}
+.site-labels button::after{content:' ＋';font-weight:700}
+.site-labels button:hover,.site-labels button:focus-visible{outline:2px solid #fff}
+@media(max-width:630px){nav{max-width:98vw}nav button{padding:10px min(1.15vw,7px);font-size:clamp(10px,3.13vw,12px)}.site-labels button{padding:4px 7px;font-size:11px}}
+@media(min-width:631px) and (max-width:1070px){#orbit{bottom:88px;right:3vw}}
 </style>
 <link rel="stylesheet" href="../../css/solar.css">
 </head><body>
@@ -50,7 +57,8 @@ body.failed output{padding:0 20px}
     </svg>
     <span>自動旋轉</span>
 </button>
-<nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button></nav>
+<nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button><button>周邊</button></nav>
+<div class="site-labels" aria-label="周邊近景" hidden><button>長春街 · 6 m</button><button>長春街 · 12 m</button><button>冷水坑溪</button></div>
 <script>
 if (window !== window.parent) document.body.classList.add('embedded');
 function showModelError(error) {

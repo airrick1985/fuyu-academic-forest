@@ -1,3 +1,4 @@
+import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay
@@ -129,6 +130,29 @@ float glint = pow(max(0.,dot(sunRay,reflection)),430.);
 outgoingLight = mix(bed,bounced,f) + vec3(1.,.89,.63)*glint*(1.-xsNight)*smoothstep(.0,.1,xsSun.y)*2.7;
 `;
 
+// The creek runs toward decreasing surveyed levels. Its moving ripples are
+// independent from the rock-centred wave pattern of the courtyard pond.
+const current = /* glsl */ `
+vec2 site = mat2(.84170,.53995,.53995,-.84170)*xsPosition.xz;
+vec2 along = mat2(.818,-.575,.575,.818)*site;
+vec2 drift = vec2(xsTime*.42,0.);
+vec2 ripple = slopeAt((along-drift)*vec2(.45,.87))
+    + .61*slopeAt((along-drift*.64)*vec2(.94,1.58)+.04*sin(along*.8));
+vec3 ray = normalize(xsEye-xsPosition);
+vec3 n = normalize(vec3(ripple.x*.135,1.,ripple.y*.115));
+vec3 reflected = reflect(-ray,n);
+float f = .19+.72*pow(1.-clamp(dot(n,ray),0.,1.),3.4);
+vec3 sky = localReflection(environment(reflected,1.,.75),ripple*.017);
+float glint = pow(max(0.,dot(xsSun,reflected)),220.)*(1.-xsNight);
+float fleck = texture2D(xsNoise,(along-drift)*vec2(.11,.38)).b;
+vec3 stream = (totalDiffuse + vec3(.015,.071,.055)*(1.-xsNight*.85))*(.55+.83*fleck);
+float lightBand = abs(site.y-27.1-.066*site.x);
+float overhead = smoothstep(2.6,7.,lightBand);
+stream *= .38+.62*overhead;
+sky *= .55+.45*overhead;
+outgoingLight = mix(stream,sky,f) + vec3(1.,.89,.67)*glint*.68;
+`;
+
 // Periodic multi-scale height field. R/G store signed slopes, B the height.
 // A single 256² texture drives water, sky and fine surface variation.
 function noiseTexture() {
@@ -234,6 +258,7 @@ export function finishExterior(root, urls) {
         xsSun: { value: new THREE.Vector3(74, 65, -15).normalize() },
         xsTime: { value: 0 },
         xsNight: { value: 0 },
+        xsCircuits: { value: new THREE.Vector3() },
         xsTrees: { value: null },
         xsCity: { value: null },
     };
@@ -269,6 +294,9 @@ export function finishExterior(root, urls) {
         Lawn: 0.31,
         Hedges: 0.29,
         Bark: 0.34,
+        'Site masonry': 0.38,
+        'Site asphalt': 0.12,
+        'Site concrete': 0.19,
     };
     root.traverse((o) => {
         if (!o.isMesh) return;
@@ -278,19 +306,21 @@ export function finishExterior(root, urls) {
         // vertex normals to offset shadow lookups on the receiving surface.
         if (!o.geometry.hasAttribute('normal')) o.geometry.computeVertexNormals();
         o.receiveShadow = true;
-        o.castShadow = name !== 'Garden pool' && name !== 'Smoked balustrade';
+        o.castShadow = name !== 'Garden pool' && name !== 'Site creek' && name !== 'Smoked balustrade';
         if (m.map) m.map.anisotropy = m.alphaTest ? 2 : 8;
         if (bump[name] && m.map) {
             m.bumpMap = m.map;
             m.bumpScale = bump[name];
         }
         const pond = name === 'Garden pool',
+            stream = name === 'Site creek',
             front = name === 'Lobby glazing',
             guard = name === 'Smoked balustrade';
         const windowPane = guard || front || name === 'Insulated glass' || name === 'Interior glass';
         const bronze = ['Champagne bronze', 'Bronze blades', 'Crown uplight', 'Aluminium'].includes(name);
         const rose = name === 'Rose gold entrance';
-        if (!pond && !windowPane && !bronze && !rose) return;
+        const lighting = nightShader(name);
+        if (!pond && !stream && !windowPane && !bronze && !rose && !lighting) return;
         if (guard) {
             m.transparent = true;
             m.depthWrite = false;
@@ -299,19 +329,20 @@ export function finishExterior(root, urls) {
         }
         if (rose) trim = o;
         const projected = front || rose ? entry : mirrorUniforms();
-        if (pond || front) mirrors[pond ? 'pond' : 'front'] = { mesh: o, ...projected };
-        const kind = rose
-            ? 'rose'
-            : pond
-              ? 'pond'
-              : front
-                ? 'front'
-                : guard
-                  ? 'guard'
-                  : bronze
-                    ? 'metal'
-                    : 'window';
-        m.customProgramCacheKey = () => 'xuesen-' + kind;
+        if (pond || front || stream)
+            mirrors[stream ? 'creek' : pond ? 'pond' : 'front'] = { mesh: o, ...projected };
+        const finish = stream
+            ? current
+            : rose
+              ? roseGold
+              : pond
+                ? water
+                : bronze
+                  ? metal
+                  : windowPane
+                    ? glazing
+                    : '';
+        m.customProgramCacheKey = () => 'xuesen-' + (m.alphaTest ? 'foliage' : name);
         m.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms, projected);
             shader.vertexShader =
@@ -324,15 +355,17 @@ export function finishExterior(root, urls) {
             shader.fragmentShader =
                 defines +
                 optics +
-                (pond ? waterNormals : '') +
+                (lighting ? nightFunctions : '') +
+                (pond || stream ? waterNormals : '') +
                 shader.fragmentShader.replace(
                     '#include <opaque_fragment>',
-                    (rose ? roseGold : pond ? water : bronze ? metal : glazing) +
-                        '\n#include <opaque_fragment>',
+                    finish + '\n' + lighting + '\n#include <opaque_fragment>',
                 );
         };
         m.needsUpdate = true;
     });
+    const lamps = balconyLamps(THREE, uniforms);
+    root.add(lamps);
     const eye = new THREE.Vector4();
     return {
         ready,
@@ -342,20 +375,26 @@ export function finishExterior(root, urls) {
         sun(direction) {
             uniforms.xsSun.value.copy(direction).normalize();
         },
-        theme(night) {
+        theme(night, levels = nightLevels()) {
+            uniforms.xsCircuits.value.set(levels.balcony, levels.screen, levels.crown);
             uniforms.xsNight.value = Number(night);
+            lamps.visible = night * levels.balcony > 0.001;
         },
         update(camera, seconds, map = false) {
             root.updateWorldMatrix(true, false);
             if (map) {
                 eye.set(0, 0, 1, 0).applyMatrix4(camera.projectionMatrixInverse);
-                if (Math.abs(eye.w) > 1e-12) uniforms.xsEye.value.set(eye.x, eye.y, eye.z).divideScalar(eye.w);
+                if (Math.abs(eye.w) > 1e-12)
+                    uniforms.xsEye.value.set(eye.x, eye.y, eye.z).divideScalar(eye.w);
                 else uniforms.xsEye.value.set(0, 0, 1000);
             } else camera.getWorldPosition(uniforms.xsEye.value);
             root.worldToLocal(uniforms.xsEye.value);
             uniforms.xsTime.value = seconds;
         },
         dispose() {
+            lamps.removeFromParent();
+            lamps.geometry.dispose();
+            lamps.material.dispose();
             for (const tex of [noise, uniforms.xsCity.value, uniforms.xsTrees.value]) tex?.dispose();
         },
     };
@@ -367,7 +406,8 @@ export function setSunlight({ sun, hemi, exterior }, light, map = false) {
     const { east, north, up, strength, dusk, warmth } = light;
     const direction = new THREE.Vector3(east, up, -north);
     exterior.sun(direction);
-    exterior.theme(dusk);
+    const levels = nightLevels(light.minute);
+    exterior.theme(dusk, levels);
     if (map) direction.set(east, north, up);
     sun.position.copy(sun.target.position).addScaledVector(direction, 200);
     sun.intensity = strength;
@@ -377,4 +417,5 @@ export function setSunlight({ sun, hemi, exterior }, light, map = false) {
         .set(0xfffdff)
         .lerp(new THREE.Color(0xffdec4), warmth * 0.36)
         .lerp(new THREE.Color(0xcad8ff), dusk);
+    return levels;
 }
