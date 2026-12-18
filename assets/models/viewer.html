@@ -4,7 +4,7 @@
 body.night{color:#fff;background:linear-gradient(#0c1732,#253453 55%,#635975 84%)}
 canvas{position:absolute;inset:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 header{position:fixed;top:30px;left:3vw;pointer-events:none}b{font:600 28px "Songti TC",serif;letter-spacing:.14em}small{font-family:Georgia,serif;display:block;letter-spacing:.21em;font-size:10px;margin-top:6px}
-nav,#time,#orbit,.flight-bar,.flight-pad{background:#faf9f4e8;border:1px solid #fff9;border-radius:100px;backdrop-filter:blur(12px);padding:5px;box-shadow:0 8px 30px #17252a22}
+nav,#time,#orbit,#ui-toggle,#photo-toggle,#photo-panel,.flight-bar,.flight-pad{background:#faf9f4e8;border:1px solid #fff9;border-radius:100px;backdrop-filter:blur(12px);padding:5px;box-shadow:0 8px 30px #17252a22}
 nav{display:flex;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);white-space:nowrap}
 button{font-family:inherit;font-weight:500;font-size:14px;cursor:pointer;border:0;background:none;color:#243c34;padding:10px 18px;border-radius:100px}
 button:hover{background:#dadfd8}button[aria-pressed=true]{color:white;background:#294e43}#time{position:fixed;top:27px;right:3vw;padding:11px 20px}
@@ -95,6 +95,56 @@ body:not(.flying) .flight-bar{padding:0;border:0;background:none}
     .flight-guide{display:none}.flight-pad{bottom:78px;--key:40px}
     .flying #flight{bottom:12px}
 }
+body{--tool-width:114px;--ui-space:calc(2 * (var(--tool-width) + 8px));--time-space:102px}
+:is(#ui-toggle,#photo-toggle){position:fixed;right:3vw;top:27px;width:var(--tool-width);height:42px;display:flex;align-items:center;justify-content:center;gap:8px}
+:is(#ui-toggle,#photo-toggle,#shutter) svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ui-toggle:hover,#photo-toggle[aria-pressed=false]:hover{background:white}
+#photo-toggle{right:calc(3vw + var(--tool-width) + 8px)}
+#photo-toggle[aria-pressed=true]{background:#294e43}
+#photo-toggle[hidden],.failed #photo-toggle,.scanning #photo-toggle,.photo .flight-lens{display:none}
+#photo-panel{position:fixed;right:3vw;top:81px;z-index:23;width:min(348px,94vw);padding:10px 12px;border-radius:20px;color:#203d35}
+#photo-panel[hidden]{display:none}
+#photo-panel>div{display:flex;align-items:center;gap:5px}
+#photo-panel button{flex:1;padding:7px 0;font-size:13px;border-radius:12px}
+#photo-panel button span{display:block;margin-top:2px;font-size:11px;opacity:.84}
+#photo-panel #shutter{display:flex;align-items:center;justify-content:center;gap:4px;min-height:47px;background:#294e43;color:white}
+#photo-panel #shutter:hover{background:#16392f}
+#photo-panel .focal{margin-top:7px;gap:8px;font-size:12px;padding:0 3px}
+#focal-range{accent-color:#294e43;flex:1;min-width:0;margin:0;cursor:pointer;height:30px}
+#focal-value{border:1px solid #26473d33;background:#ffffffb3;color:inherit;font-family:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;border-radius:8px;width:60px;height:31px}
+#focal-value:invalid{border-color:#a94227}
+body.photo > .xs-solar #xs-panel{top:calc(100% + 130px);max-height:calc(100dvh - 285px)}
+@media(max-height:500px){body.photo > .xs-solar #xs-panel{max-height:calc(100dvh - 208px)}}
+#ui-toggle[hidden],.failed #ui-toggle,.scanning #ui-toggle{display:none}
+#time{right:calc(3vw + var(--ui-space))}
+body > .xs-solar{right:calc(3vw + var(--ui-space) + var(--time-space))}
+body > .xs-solar #xs-panel{right:calc(-1 * (var(--ui-space) + var(--time-space)))}
+@media(max-width:880px){
+    body{--tool-width:42px}
+    #ui-toggle span,#photo-toggle span{display:none}
+}
+@media(max-width:630px){
+    body{--tool-width:36px;--time-space:82px}
+    :is(#ui-toggle,#photo-toggle){height:35px}
+    :is(#ui-toggle,#photo-toggle) svg{width:17px;height:17px}
+    #photo-panel{top:72px}
+}
+@media(max-width:415px){
+    body .xs-solar .xs-toggle{font-size:0;gap:0}
+    body .xs-solar .xs-toggle i{margin-left:6px}
+}
+@media(max-width:350px){
+    body{--time-space:44px}
+    #time{font-size:0;padding:0;width:36px;height:35px}
+    #time:before{content:'☾';font-size:17px}
+    .night #time:before{content:'☀'}
+}
+body.ui-hidden > :is(header,aside,.xs-solar,#time,#orbit,#photo-panel,#photo-toggle,#flight,nav,.site-labels){display:none!important}
+body.ui-hidden #ui-toggle{opacity:0;pointer-events:none}
+#ui-hint{display:none;position:fixed;bottom:10vh;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;border-radius:24px;padding:10px 17px;font-size:13px;color:white;background:#142d27da}
+.ui-hidden #ui-hint{display:block;animation:ui-hint 1.8s both}
+@keyframes ui-hint{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.ui-hidden #ui-hint{animation-timing-function:step-end}}
 </style>
 <link rel="stylesheet" href="../../css/solar.css">
 </head><body>
@@ -102,6 +152,33 @@ body:not(.flying) .flight-bar{padding:0;border:0;background:none}
 <output>載入建築模型中</output>
 <div class="xs-solar"></div>
 <button id="time">☾　夜景</button><aside>拖曳旋轉　滾輪縮放<br>按住 Shift 拖曳調整高度</aside>
+<button id="photo-toggle" type="button" aria-label="攝影模式" aria-pressed="false" aria-controls="photo-panel" title="攝影模式" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h3l1.8-3h6.4l1.8 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4.2"/></svg>
+    <span>攝影模式</span>
+</button>
+<section id="photo-panel" aria-label="攝影模式鏡頭設定" hidden>
+    <div role="group" aria-label="等效焦段">
+        <button type="button" data-mm="16">超廣角<span>16 mm</span></button>
+        <button type="button" data-mm="50">中焦<span>50 mm</span></button>
+        <button type="button" data-mm="135">望遠<span>135 mm</span></button>
+        <button type="button" id="shutter" aria-keyshortcuts="P" title="儲存無介面的 PNG 照片（P）">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></svg><strong aria-live="polite">拍照</strong>
+        </button>
+    </div>
+    <div class="focal">
+        <label for="focal-range">等效焦段</label>
+        <input id="focal-range" type="range" min="12" max="300" step="1" value="50">
+        <input id="focal-value" type="number" inputmode="numeric" min="12" max="300" step="1" value="50" aria-label="等效焦段，12 至 300 毫米" title="輸入 12 至 300 mm">
+        <span>mm</span>
+    </div>
+</section>
+<button id="ui-toggle" type="button" aria-label="隱藏介面" aria-keyshortcuts="H" title="隱藏介面（H）" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 3l18 18M10 5.3A10 10 0 0 1 12 5c6 0 10 7 10 7a20 20 0 0 1-3.1 3.9M6.3 6.5A20 20 0 0 0 2 12s4 7 10 7a10 10 0 0 0 5.7-1.7M10 10a3 3 0 0 0 4 4"/>
+    </svg>
+    <span>隱藏介面</span>
+</button>
+<div id="ui-hint" role="status">輕點畫面或按 H 顯示介面</div>
 <button id="orbit" type="button" aria-pressed="false" aria-label="主視角自動旋轉" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M20.5 8.3A9.3 9.3 0 1 0 21 15M21 3.8v5h-5"/>

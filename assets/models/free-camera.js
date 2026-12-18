@@ -87,7 +87,7 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
         setFov(Number(lens.value));
         redraw();
     };
-    function apply() {
+    function apply(photoFov) {
         position.clampLength(0, Math.max(365, origin.position.length()));
         position.y = clamp(position.y, 0.32, 320);
         pitch = clamp(pitch, -pitchLimit, pitchLimit);
@@ -95,7 +95,7 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
         camera.rotation.set(pitch, yaw, 0, 'YXZ');
         if (camera.view?.enabled) camera.clearViewOffset();
         camera.aspect = innerWidth / innerHeight;
-        camera.fov = fov;
+        camera.fov = photoFov ?? fov;
         camera.near = Math.max(0.055, (position.y - 60) * 0.12);
         camera.updateProjectionMatrix();
     }
@@ -113,7 +113,7 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
         const held = new Set([...keys, ...presses.values()]);
         const down = (code) => held.has(code);
         const axis = (plus, minus) => Number(down(plus)) - Number(down(minus));
-        const turn = dt * degToRad(70);
+        const turn = dt * degToRad(70) * Math.min(1, camera.fov / 26);
         yaw += axis('ArrowLeft', 'ArrowRight') * turn;
         pitch = clamp(pitch + axis('ArrowUp', 'ArrowDown') * turn, -pitchLimit, pitchLimit);
         const x = axis('KeyD', 'KeyA'),
@@ -195,7 +195,9 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
             const zoom = other ? (distance(event, other.last) - distance(p.last, other.last)) * scale * 2 : 0;
             translate(-dx * scale, dy * scale, zoom);
         } else {
-            const sensitivity = degToRad(clamp(fov * 1.6, 64, 110)) / Math.min(innerWidth, innerHeight);
+            const sensitivity =
+                (degToRad(clamp(camera.fov * 1.6, 64, 110)) * Math.min(1, camera.fov / 26)) /
+                Math.min(innerWidth, innerHeight);
             yaw -= dx * sensitivity;
             pitch -= dy * sensitivity;
         }

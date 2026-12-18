@@ -1,5 +1,5 @@
 import { reveal } from './reveal.js';
-import { freeCamera } from './free-camera.js';
+import { freeCamera } from './free-camera.js?v=2';
 import { solarControls } from '../../js/solar-controls.js?v=2';
 import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=7';
 import * as T from '../vendor/three/three.module.min.js';
@@ -206,6 +206,125 @@ function frame(seconds) {
 // Orbit the camera only. True north, solar direction and cached shadows stay fixed.
 const orbit = document.querySelector('#orbit');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const photoToggle = document.querySelector('#photo-toggle');
+const photoPanel = document.querySelector('#photo-panel');
+const focalRange = document.querySelector('#focal-range');
+const focalValue = document.querySelector('#focal-value');
+const lenses = photoPanel.querySelectorAll('[data-mm]');
+let focalLength = Number(focalRange.value);
+
+function setFocalLength(mm) {
+    focalLength = mm;
+    focalRange.value = mm;
+    focalRange.setAttribute('aria-valuetext', mm + ' 毫米');
+    focalValue.value = mm;
+    for (const lens of lenses) lens.setAttribute('aria-pressed', Number(lens.dataset.mm) === mm);
+    draw();
+}
+function togglePhoto() {
+    photoPanel.hidden = !photoPanel.hidden;
+    document.body.classList.toggle('photo', !photoPanel.hidden);
+    photoToggle.setAttribute('aria-pressed', !photoPanel.hidden);
+    if (!photoPanel.hidden) {
+        takeControl();
+        if (!document.querySelector('#xs-panel').hidden) document.querySelector('.xs-toggle').click();
+        setFocalLength(focalLength);
+    } else {
+        photoToggle.focus({ preventScroll: true });
+        draw();
+    }
+}
+photoToggle.onclick = togglePhoto;
+for (const lens of lenses) lens.onclick = () => setFocalLength(Number(lens.dataset.mm));
+focalRange.oninput = () => setFocalLength(focalRange.valueAsNumber);
+focalValue.oninput = () => {
+    if (focalValue.value && focalValue.validity.valid) setFocalLength(focalValue.valueAsNumber);
+};
+focalValue.onchange = focalValue.onblur = () => {
+    if (!focalValue.value || !focalValue.validity.valid) focalValue.value = focalLength;
+};
+focalValue.onkeydown = (e) => {
+    if (e.key === 'Enter') focalValue.blur();
+};
+// Canvas contains only the WebGL frame, so controls never appear in a photo.
+const shutter = document.querySelector('#shutter');
+const shutterLabel = shutter.querySelector('strong');
+let shutterFeedback;
+shutter.onclick = () => {
+    const name = '富宇學森-' + focalLength + 'mm-' + Date.now() + '.png';
+    canvas.toBlob((image) => {
+        clearTimeout(shutterFeedback);
+        shutterLabel.textContent = image ? '已拍' : '失敗';
+        shutterFeedback = setTimeout(() => {
+            shutterLabel.textContent = '拍照';
+        }, 1400);
+        if (!image) return;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(image);
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    }, 'image/png');
+};
+const uiToggle = document.querySelector('#ui-toggle');
+let uiHidden = false;
+let restoreTap, restoreTimer;
+
+function toggleInterface() {
+    clearTimeout(restoreTimer);
+    restoreTimer = restoreTap = null;
+    uiHidden = !uiHidden;
+    document.body.classList.toggle('ui-hidden', uiHidden);
+    window.frameElement?.toggleAttribute('data-ui-hidden', uiHidden);
+    const label = uiHidden ? '顯示介面' : '隱藏介面';
+    uiToggle.setAttribute('aria-label', label);
+    uiToggle.title = label + '（H）';
+    uiToggle.focus({ preventScroll: true });
+    draw();
+}
+uiToggle.onclick = toggleInterface;
+// Handle Escape before the free camera and the outer dialog.
+window.addEventListener(
+    'keydown',
+    (event) => {
+        if (uiToggle.hidden || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+        const editing = event.target.closest?.(
+            'input:not([type=range]), textarea, select, [contenteditable]',
+        );
+        const shortcut = !editing && event.code === 'KeyH';
+        const shoot = !editing && !photoPanel.hidden && event.code === 'KeyP';
+        if (!shortcut && !shoot && !((uiHidden || !photoPanel.hidden) && event.key === 'Escape')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) {
+            if (shoot) shutter.click();
+            else if (shortcut || uiHidden) toggleInterface();
+            else togglePhoto();
+        }
+    },
+    true,
+);
+
+// Only a stationary single tap restores the interface. Keep drag, pinch and
+// double-tap available for the camera, even when no controls are visible.
+canvas.addEventListener('pointerdown', (event) => {
+    const secondTap = !!restoreTimer;
+    clearTimeout(restoreTimer);
+    restoreTimer = null;
+    restoreTap = uiHidden && !secondTap && event.isPrimary && event.button === 0 ? event : null;
+});
+canvas.addEventListener('pointermove', (event) => {
+    if (restoreTap && Math.hypot(event.clientX - restoreTap.clientX, event.clientY - restoreTap.clientY) > 6)
+        restoreTap = null;
+});
+canvas.addEventListener('pointercancel', () => {
+    restoreTap = null;
+});
+canvas.addEventListener('pointerup', (event) => {
+    if (restoreTap?.pointerId === event.pointerId && event.timeStamp - restoreTap.timeStamp < 350)
+        restoreTimer = setTimeout(toggleInterface, 360);
+    restoreTap = null;
+});
 const free = freeCamera(cam, canvas, () => draw(), reducedMotion);
 const degreesPerSecond = 5;
 let autoOrbit = !reducedMotion.matches;
@@ -300,7 +419,7 @@ function labelSite() {
             x < 0 || x > innerWidth || y < 38 || y > innerHeight - 92 ? 'hidden' : 'visible';
     });
 }
-function presetCamera() {
+function presetCamera(photoFov) {
     // setViewOffset changes cam.aspect, so use the viewport for reproducible framing.
     const aspect = innerWidth / innerHeight;
     // Widen the view before backing into the trees on portrait displays.
@@ -337,11 +456,12 @@ function presetCamera() {
                 : 29 + intro * 0.35;
     if (siteFit > 1)
         cam.fov = T.MathUtils.radToDeg(2 * Math.atan(siteFit * Math.tan(T.MathUtils.degToRad(cam.fov / 2))));
+    if (photoFov) cam.fov = photoFov;
     const sy = (k * innerHeight) / (d * 2 * Math.tan((cam.fov * Math.PI) / 360));
     // Keep the building below the sliders on narrow portrait displays.
     const panel = document.querySelector('#xs-panel');
     const inset =
-        !panel.hidden && innerWidth <= 630 && innerHeight > innerWidth
+        !uiHidden && photoPanel.hidden && !panel.hidden && innerWidth <= 630 && innerHeight > innerWidth
             ? Math.max(0, panel.getBoundingClientRect().bottom - 34)
             : 0;
     const viewHeight = innerHeight - inset;
@@ -352,12 +472,17 @@ function presetCamera() {
 }
 function draw() {
     if (!ready) return;
+    // A 36 mm long sensor edge stays consistent across portrait and landscape.
+    // Change only the projection, preserving the eye position and off-axis framing.
+    const photoFov = photoPanel.hidden
+        ? null
+        : T.MathUtils.radToDeg(2 * Math.atan(18 / (focalLength * Math.max(1, innerWidth / innerHeight))));
     let d;
     if (free.active) {
-        free.apply();
+        free.apply(photoFov);
         d = cam.position.length();
     } else {
-        d = presetCamera();
+        d = presetCamera(photoFov);
     }
     sc.fog.near = d + 22;
     sc.fog.far = d + 135;
@@ -413,7 +538,7 @@ canvas.oncontextmenu = (e) => e.preventDefault();
 const drag = new Map();
 canvas.onpointerdown = (e) => {
     if (free.active) return free.down(e);
-    takeControl();
+    if (!restoreTap) takeControl();
     canvas.setPointerCapture(e.pointerId);
     drag.set(e.pointerId, e);
 };
@@ -429,6 +554,8 @@ canvas.onpointermove = (e) => {
     if (free.active) return free.drag(e);
     const last = drag.get(e.pointerId);
     if (!last) return;
+    if (restoreTap) return;
+    takeControl();
     const other = [...drag.values()].find((t) => t !== last);
     if (other) {
         const len = (p) => Math.max(6, Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY));
@@ -454,6 +581,7 @@ canvas.ondblclick = () => {
     if (!free.active) view(0);
 };
 window.onkeydown = (e) => {
+    if (photoPanel.contains(e.target) && e.target.matches('input')) return;
     if (free.active) return free.keydown(e);
     if (e.key === 'Escape') view(0);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') takeControl();
@@ -527,7 +655,11 @@ async function loadModel() {
     free.enable(gl.scene, () => {
         drag.clear();
         takeControl();
+        // Keep the original lens available when leaving photography in free mode.
+        if (!photoPanel.hidden) presetCamera();
     });
+    photoToggle.hidden = false;
+    uiToggle.hidden = false;
     if (embedded) window.frameElement.dispatchEvent(new Event('modelready'));
     window.ready = true;
     requestAnimationFrame(tick);

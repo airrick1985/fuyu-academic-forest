@@ -305,6 +305,7 @@ body:has(.ext3d-model[open]) .ext3d-slide.active { animation-play-state: paused;
 
 .ext3d-model-back:hover { background: #fff; }
 .ext3d-model-back svg { width: 18px; height: 18px; }
+.ext3d-model:has(iframe[data-ui-hidden]) .ext3d-model-back { visibility: hidden; }
 
 @media (max-width: 630px) {
     .ext3d-model-launch { right: 15px; min-height: 44px; padding: 0 13px; gap: 7px; font-size: 13px; }

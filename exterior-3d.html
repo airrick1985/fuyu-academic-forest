@@ -203,6 +203,12 @@
                 model.appendChild(frame);
             });
             back.addEventListener('click', () => model.close());
+            // The back button has initial focus while the model loads.
+            back.addEventListener('keydown', (event) => {
+                if (event.code !== 'KeyH' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+                const toggle = model.querySelector('iframe')?.contentDocument?.getElementById('ui-toggle');
+                if (toggle && !toggle.hidden) toggle.click();
+            });
             model.addEventListener('keydown', closeOnEscape);
             model.addEventListener('close', () => {
                 if (model.open) return;
