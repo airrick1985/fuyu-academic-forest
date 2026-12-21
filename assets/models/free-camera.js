@@ -87,7 +87,7 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
         setFov(Number(lens.value));
         redraw();
     };
-    function apply(photoFov) {
+    function apply(photoFov, nearPlane) {
         position.clampLength(0, Math.max(365, origin.position.length()));
         position.y = clamp(position.y, 0.32, 320);
         pitch = clamp(pitch, -pitchLimit, pitchLimit);
@@ -96,7 +96,7 @@ export function freeCamera(camera, canvas, redraw, reducedMotion) {
         if (camera.view?.enabled) camera.clearViewOffset();
         camera.aspect = innerWidth / innerHeight;
         camera.fov = photoFov ?? fov;
-        camera.near = Math.max(0.055, (position.y - 60) * 0.12);
+        camera.near = nearPlane(position, 0.055);
         camera.updateProjectionMatrix();
     }
 

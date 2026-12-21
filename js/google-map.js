@@ -7,7 +7,7 @@
  * 這支是 ES module，只會執行一次；SPA 切頁回來時由 js/spa-router.js 呼叫 window.initGoogleMap3D() 重新啟動。
  */
 import * as THREE from '../assets/vendor/three/three.module.min.js';
-import { finishExterior, setSunlight } from './exterior-materials.js?v=6';
+import { finishExterior, setSunlight } from './exterior-materials.js?v=16';
 import { solarControls } from './solar-controls.js?v=2';
 import { site as solarSite } from './solar.js';
 import { GLTFLoader } from '../assets/vendor/three/addons/loaders/GLTFLoader.js';
@@ -38,7 +38,7 @@ const CONFIG = {
     //   模型已轉成真北、原點在塔樓中心地面；位置是用 1F 地界線對國土測繪中心圖資算出來的，不是目測。
     //   網址參數：?model=none 改看示意量體、?model=<路徑> 試別的模型、?tune=1 開校正滑桿。
     model: {
-        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=7'),  // 換同名模型時把 v 加 1
+        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=30'),  // 換同名模型時把 v 加 1
         headingDeg: num('heading', 0),    // 模型轉向（從正北順時針，度）
         offsetEast: num('east', 4.09),    // 相對 site 座標往東平移（公尺，負值＝往西）
         offsetNorth: num('north', 0.2),   // 往北平移（公尺）
@@ -490,9 +490,9 @@ function applySceneTheme() {
             S.exterior.sun(new THREE.Vector3(74, 65, -15));
             S.sun.color.set(0xfff1dd);
             S.sun.position.set(74, 15, 89);
-            S.hemi.color.set(night ? 0xc5d5ff : 0xfffdff);
-            S.hemi.intensity = night ? 0.8 : 1.74;
-            S.sun.intensity = night ? 0.65 : 3.05;
+            S.hemi.color.set(night ? 0xc5d5ff : 0xe6eeff);
+            S.hemi.intensity = night ? 0.8 : 2.45;
+            S.sun.intensity = night ? 0.65 : 2.7;
         }
         S.shadowDirty = true;
         for (const lamp of S.facadeLights) {

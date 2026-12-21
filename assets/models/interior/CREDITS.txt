@@ -1,0 +1,44 @@
+Furniture models in floor.glb, with their texture asset.webp
+
+Source:   Amazon Berkeley Objects (ABO) Dataset
+          https://amazon-berkeley-objects.s3.amazonaws.com/index.html
+Credit:   Amazon.com (data, images and 3D models)
+Licence:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+          https://creativecommons.org/licenses/by/4.0/
+Changes:  simplified, resized, recoloured, and combined into one texture with baked shading
+
+B07BW8MJQT  sectional sofa       home A2
+B07K8Z4VGB  sectional sofa       homes A1, A5, A7, A8
+B075NP5K3L  three-seat sofa      homes A3, A6
+B07QBQCG6J  chair                dining tables, desks and lounge chairs
+B07K7M4X4T  wooden coffee table  homes A1, A2, A5, A7, A8
+B07QNWMF2M  marble coffee table  all homes
+B07JLGCKKJ  cushion              all homes
+B074VLPC1Z  cushion              all homes
+
+
+Beds in floor.glb, with their texture in asset.webp
+
+Source:   Sketchfab, by way of Objaverse 1.0 (https://objaverse.allenai.org)
+Licence:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+          https://creativecommons.org/licenses/by/4.0/
+Changes:  simplified, resized, recoloured, and combined into one texture with baked shading
+
+"Engi bed" by WOODPORT   main bedrooms    https://sketchfab.com/3d-models/fe3c50e1eb7b4b0eafa647598ca53f11
+"Bed" by bledr           other bedrooms   https://sketchfab.com/3d-models/e21e4188d2334babb7540fc75cfef22f
+
+
+Shower mixers in floor.glb, in plain colours
+
+Source:   Sketchfab, by way of Objaverse 1.0 (https://objaverse.allenai.org)
+Licence:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+          https://creativecommons.org/licenses/by/4.0/
+Changes:  simplified and recoloured; soap dish, hose and the side arm of the slider left out; hand shower moved
+          to the centre line in front of the rail and lowered; rail cut at the section
+
+"Mitigeur douche" by boitaloran   all showers   https://sketchfab.com/3d-models/180458047dfe4630894881a05183545b
+
+
+Surface textures floor.webp, oak.webp and marble.webp: Poly Haven (laminate_floor_02, oak_veneer_01) and
+ambientCG (Marble012), CC0. tile.webp is the bathroom tile photographed for the building specification.
+ground.webp is the 1F furnished plan of the sales drawings (assets/images/layout/1F.webp).

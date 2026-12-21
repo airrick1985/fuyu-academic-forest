@@ -1,12 +1,12 @@
 {
-  "version": "1.0.144",
-  "timestamp": 1797589701876,
-  "generatedAt": "2026-12-18T10:28:21.876Z",
+  "version": "1.0.173",
+  "timestamp": 1797850085394,
+  "generatedAt": "2026-12-21T10:48:05.394Z",
   "assets": {
     "assets/.DS_Store": {
-      "hash": "959f22cff2e4",
-      "size": 10244,
-      "mtime": 1796369197826.7002
+      "hash": "e2e03b0c1f1a",
+      "size": 14340,
+      "mtime": 1797579035394.721
     },
     "assets/images/.DS_Store": {
       "hash": "33811419e188",
@@ -1209,9 +1209,109 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "7f2a2be88a54",
-      "size": 13773,
-      "mtime": 1797589684485.453
+      "hash": "0e0aa45fb587",
+      "size": 38961,
+      "mtime": 1797838775110.8691
+    },
+    "assets/models/free-camera.js": {
+      "hash": "429e62642516",
+      "size": 11053,
+      "mtime": 1797659013612.0874
+    },
+    "assets/models/interior/CREDITS.txt": {
+      "hash": "7cdee75b456e",
+      "size": 2274,
+      "mtime": 1797839365282.1548
+    },
+    "assets/models/interior/asset.webp": {
+      "hash": "1fa9c565f6e9",
+      "size": 392318,
+      "mtime": 1797694616659.2559
+    },
+    "assets/models/interior/brick.webp": {
+      "hash": "743e37571804",
+      "size": 36954,
+      "mtime": 1797838569399.4368
+    },
+    "assets/models/interior/day-s.webp": {
+      "hash": "39c79d832c8f",
+      "size": 508306,
+      "mtime": 1797850060395.8057
+    },
+    "assets/models/interior/day.webp": {
+      "hash": "1d90a8e47f92",
+      "size": 1090454,
+      "mtime": 1797850058437.0483
+    },
+    "assets/models/interior/deck.webp": {
+      "hash": "da7faf94b44e",
+      "size": 23364,
+      "mtime": 1797838569341.6162
+    },
+    "assets/models/interior/floor.glb": {
+      "hash": "12557b3bf39e",
+      "size": 1733008,
+      "mtime": 1797850017202.9678
+    },
+    "assets/models/interior/floor.webp": {
+      "hash": "61d2080e39dc",
+      "size": 133218,
+      "mtime": 1797838568840.2908
+    },
+    "assets/models/interior/flute.webp": {
+      "hash": "9af583bf9e7b",
+      "size": 4320,
+      "mtime": 1797838569419.595
+    },
+    "assets/models/interior/ground.webp": {
+      "hash": "4ec28858ae50",
+      "size": 140566,
+      "mtime": 1797838569788.4915
+    },
+    "assets/models/interior/marble.webp": {
+      "hash": "5b0dd1ce7ac5",
+      "size": 36374,
+      "mtime": 1797838569083.7593
+    },
+    "assets/models/interior/mask.webp": {
+      "hash": "319cc2775041",
+      "size": 720,
+      "mtime": 1797850078151.8188
+    },
+    "assets/models/interior/night-s.webp": {
+      "hash": "0d016462a97d",
+      "size": 637162,
+      "mtime": 1797850078121.8079
+    },
+    "assets/models/interior/night.webp": {
+      "hash": "ccedf9357754",
+      "size": 1484886,
+      "mtime": 1797850077026.0337
+    },
+    "assets/models/interior/oak.webp": {
+      "hash": "d9524d03af1f",
+      "size": 36664,
+      "mtime": 1797838568934.8442
+    },
+    "assets/models/interior/stone.webp": {
+      "hash": "b0ff4e2a64ad",
+      "size": 2596,
+      "mtime": 1797838569207.1968
+    },
+    "assets/models/interior/tile.webp": {
+      "hash": "5a86172d9594",
+      "size": 41806,
+      "mtime": 1797838569173.9153
+    },
+    "assets/models/interior-boxes.js": {
+      "hash": "f487ba1fae86",
+      "size": 3709,
+      "mtime": 1797848897997.1973
+    },
+    "assets/models/interior.js": {
+      "hash": "a73a29c2682c",
+      "size": 23337,
+      "mtime": 1797850084249.8513
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1223,10 +1323,40 @@
       "size": 247469,
       "mtime": 1797504050633.2551
     },
+    "assets/models/reveal.js": {
+      "hash": "3413d7db4bd8",
+      "size": 6099,
+      "mtime": 1797588352757.1116
+    },
+    "assets/models/unit-highlight.js": {
+      "hash": "53df15fadca0",
+      "size": 10436,
+      "mtime": 1797675759417.557
+    },
+    "assets/models/unit-picker.js": {
+      "hash": "ce3a469d2df6",
+      "size": 5272,
+      "mtime": 1797733984436.3853
+    },
+    "assets/models/units.js": {
+      "hash": "00dc2f090b66",
+      "size": 8810,
+      "mtime": 1797733951597.8364
+    },
+    "assets/models/viewer.html": {
+      "hash": "9db131228846",
+      "size": 25961,
+      "mtime": 1797850084253.1792
+    },
+    "assets/models/viewer.js": {
+      "hash": "4d90f93e4890",
+      "size": 45242,
+      "mtime": 1797850084251.9734
+    },
     "assets/models/xuesen.glb": {
-      "hash": "7261c75c1067",
-      "size": 8877684,
-      "mtime": 1797576310849.6973
+      "hash": "6ac2fcd22702",
+      "size": 10297296,
+      "mtime": 1797838453163.2688
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1383,6 +1513,16 @@
       "size": 11315,
       "mtime": 1796896844235.0764
     },
+    "css/solar.css": {
+      "hash": "14e0748a05f9",
+      "size": 6250,
+      "mtime": 1797507926536.2534
+    },
+    "css/surprises.css": {
+      "hash": "2e4d4aff7e2d",
+      "size": 14737,
+      "mtime": 1797737683309.073
+    },
     "css/topbar.css": {
       "hash": "f4c9c7e51a24",
       "size": 9213,
@@ -1404,9 +1544,9 @@
       "mtime": 1775980782281.468
     },
     "js/asset-update-manager.js": {
-      "hash": "d7e89d0f26cb",
-      "size": 13243,
-      "mtime": 1796369518743.6484
+      "hash": "f34c6607d3c9",
+      "size": 13502,
+      "mtime": 1797736963579.722
     },
     "js/birds.js": {
       "hash": "5eea9680646d",
@@ -1423,40 +1563,30 @@
       "size": 8061,
       "mtime": 1784966939509.4324
     },
-    "js/fireflies.js": {
-      "hash": "908cf6e0f791",
-      "size": 2718,
-      "mtime": 1774155032212.1345
-    },
     "js/exterior-materials.js": {
-      "hash": "1c7038697513",
-      "size": 18748,
-      "mtime": 1797588209616.9316
+      "hash": "0c92577b351e",
+      "size": 19592,
+      "mtime": 1797838717981.1663
+    },
+    "js/exterior-night.js": {
+      "hash": "78d4646c7d19",
+      "size": 11704,
+      "mtime": 1797838266813.1704
+    },
+    "js/fireflies.js": {
+      "hash": "6f5ec9c2391b",
+      "size": 4352,
+      "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "6c25f4288ea5",
-      "size": 68582,
-      "mtime": 1797576083685.8022
+      "hash": "96d1d5f7b5d8",
+      "size": 68583,
+      "mtime": 1797838717983.518
     },
     "js/pwa-register.js": {
-      "hash": "91bbc303b6c0",
-      "size": 13324,
-      "mtime": 1796369518743.4385
-    },
-    "js/spa-router.js": {
-      "hash": "d194a396be61",
-      "size": 14564,
-      "mtime": 1797238691363.0828
-    },
-    "js/topbar.js": {
-      "hash": "c9471690c86b",
-      "size": 28128,
-      "mtime": 1797509047545.3955
-    },
-    "css/solar.css": {
-      "hash": "14e0748a05f9",
-      "size": 6250,
-      "mtime": 1797507926536.2534
+      "hash": "dc5c8ce26779",
+      "size": 12954,
+      "mtime": 1797671802622.0151
     },
     "js/solar-controls.js": {
       "hash": "9249a6fa71f3",
@@ -1464,34 +1594,24 @@
       "mtime": 1797575131971.91
     },
     "js/solar.js": {
-      "hash": "bbf4d830d1e6",
-      "size": 3351,
-      "mtime": 1797507999228.706
+      "hash": "59ee3c9c3543",
+      "size": 3350,
+      "mtime": 1797693754479.2678
     },
-    "assets/models/viewer.html": {
-      "hash": "72599f538dc7",
-      "size": 16299,
-      "mtime": 1797589646690.0085
+    "js/spa-router.js": {
+      "hash": "9656c2a6c805",
+      "size": 14546,
+      "mtime": 1797736618690.8933
     },
-    "assets/models/viewer.js": {
-      "hash": "117c71e0fb1a",
-      "size": 26151,
-      "mtime": 1797589664359.1758
+    "js/surprises.js": {
+      "hash": "ebd3fb137f71",
+      "size": 49732,
+      "mtime": 1797734719168.1575
     },
-    "assets/models/reveal.js": {
-      "hash": "3413d7db4bd8",
-      "size": 6099,
-      "mtime": 1797509065689.3257
-    },
-    "js/exterior-night.js": {
-      "hash": "5ede50c201f7",
-      "size": 10173,
-      "mtime": 1797576125130.7585
-    },
-    "assets/models/free-camera.js": {
-      "hash": "4328a44128c5",
-      "size": 11057,
-      "mtime": 1797589664395.4482
+    "js/topbar.js": {
+      "hash": "b8f37414ab6a",
+      "size": 27672,
+      "mtime": 1797736618689.0625
     }
   }
 }

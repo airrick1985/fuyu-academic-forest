@@ -1,4 +1,4 @@
-import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js';
+import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=4';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay
@@ -77,12 +77,12 @@ float seal = mix(.31,1.,smoothstep(0.,.023,rim));
 surroundings += .095 * exp(-abs(rim-.018)*224.);
 #ifdef XS_GUARD
     float coat = .46 + .46*fresnel + .07*(1.-incidence);
-    vec3 tint = vec3(.67,.81,1.);
+    vec3 tint = vec3(.43,.46,.56);
     diffuseColor.a = mix(.77,.98,1.-incidence);
     vec3 interior = outgoingLight*.39;
 #else
     float coat = .32 + .59*fresnel + .08*(1.-incidence);
-    vec3 tint = vec3(.66,.83,1.);
+    vec3 tint = vec3(.17,.21,.29);
     #ifdef XS_LOBBY
         coat = .34 + .6*fresnel;
         // Inset glazing below the lintels, with a deeper overhang above the doors.
@@ -90,7 +90,11 @@ surroundings += .095 * exp(-abs(rim-.018)*224.);
         float shade = mix(.46,.83,smoothstep(.0,.46,shadeAtHead));
         tint = vec3(.63,.73,.81)*shade;
     #endif
-    vec3 interior = .44*(outgoingLight-totalEmissiveRadiance) + totalEmissiveRadiance*.82;
+    float body = .44;
+    #ifndef XS_LOBBY
+        body = .22;
+    #endif
+    vec3 interior = body*(outgoingLight-totalEmissiveRadiance) + totalEmissiveRadiance*.82;
     #ifdef XS_LOBBY
         interior *= 1. - .60*xsNight*smoothstep(4.,5.,xsPosition.y);
     #endif
@@ -231,7 +235,7 @@ if (xsMirrorMix > .0) {
         + localReflection(sceneLight,delta)*.3 + localReflection(sceneLight,-delta)*.3;
     sceneLight = mix(sceneLight,soft,.56*smoothstep(.8,.99,facing));
 }
-vec3 rose = mix(vec3(1.,.50,.385),vec3(1.,.87,.78),pow(1.-facing,3.));
+vec3 rose = mix(vec3(.60,.30,.20),vec3(.86,.66,.52),pow(1.-facing,3.));
 vec3 highlight = normalize(vec3(.44,.63,-.64));
 float ribbon = pow(max(0.,1.-abs(dot(ray,highlight)-.46)),14.);
 float skyBand = smoothstep(-.11,.12,ray.y);
@@ -254,6 +258,12 @@ float warm = .038 + .074*exp(-abs(xsPosition.y-4.1)*.94);
 outgoingLight = (satin * mix(1.,.32,xsNight)*(.95+grain*.07) + xsNight*rose*warm
     + totalSpecular*.28 + diffuseColor.rgb*.065)*recess*shade
     + vec3(1.,.77,.61)*edge*.145;
+`;
+
+// Thin leaves and petals pass daylight through. Sprays on the shaded side of
+// a crown keep their own colour and do not drop to the ambient level.
+const leafLight = /* glsl */ `
+    outgoingLight += diffuseColor.rgb * vec3(1.,.96,.80) * (.34 * (1.-xsNight));
 `;
 
 export function finishExterior(root, { city, forest, atmosphere }) {
@@ -289,9 +299,12 @@ export function finishExterior(root, { city, forest, atmosphere }) {
     const entry = mirrorUniforms();
     const bump = {
         'Honed stone': 0.32,
+        'Lobby marble': 0.1,
+        'Champagne bronze': 0.19,
         'Ivory ceramic': 0.19,
         'Graphite tile': 0.27,
         'Fluted spandrel': 0.26,
+        'Graphite flute': 0.19,
         'Granite promenade': 0.48,
         'Roof pavers': 0.35,
         Basalt: 0.47,
@@ -316,6 +329,15 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         o.receiveShadow = true;
         o.castShadow = name !== 'Garden pool' && name !== 'Site creek' && name !== 'Smoked balustrade';
         if (m.map) m.map.anisotropy = m.alphaTest ? 2 : 8;
+        if (name === 'Soffit splash') {
+            // Pools of lamplight on the wall: they add light and have no surface of their own.
+            m.color.set(0);
+            m.blending = THREE.AdditiveBlending;
+            m.transparent = true;
+            m.depthWrite = false;
+            m.fog = false;
+            o.castShadow = false;
+        }
         if (bump[name] && m.map) {
             m.bumpMap = m.map;
             m.bumpScale = bump[name];
@@ -325,7 +347,7 @@ export function finishExterior(root, { city, forest, atmosphere }) {
             front = name === 'Lobby glazing',
             guard = name === 'Smoked balustrade';
         const windowPane = guard || front || name === 'Insulated glass' || name === 'Interior glass';
-        const bronze = ['Champagne bronze', 'Bronze blades', 'Crown uplight', 'Aluminium'].includes(name);
+        const bronze = ['Bronze blades', 'Crown uplight', 'Aluminium'].includes(name);
         const rose = name === 'Rose gold entrance';
         const lighting = nightShader(name);
         if (!pond && !stream && !windowPane && !bronze && !rose && !lighting) return;
@@ -349,7 +371,9 @@ export function finishExterior(root, { city, forest, atmosphere }) {
                   ? metal
                   : windowPane
                     ? glazing
-                    : '';
+                    : m.alphaTest
+                      ? leafLight
+                      : '';
         m.customProgramCacheKey = () =>
             (atmosphere ? 'xuesen-sky-' : 'xuesen-') + (m.alphaTest ? 'foliage' : name);
         m.onBeforeCompile = (shader) => {
@@ -422,9 +446,9 @@ export function setSunlight({ sun, hemi, exterior }, light, map = false) {
     sun.position.copy(sun.target.position).addScaledVector(direction, 200);
     sun.intensity = strength;
     sun.color.set(0xfff3e0).lerp(new THREE.Color(0xff9755), warmth);
-    hemi.intensity = 1.74 - dusk * 0.76;
+    hemi.intensity = 2.45 - dusk * 1.47;
     hemi.color
-        .set(0xfffdff)
+        .set(0xe6eeff)
         .lerp(new THREE.Color(0xffdec4), warmth * 0.36)
         .lerp(new THREE.Color(0xcad8ff), dusk);
     return levels;

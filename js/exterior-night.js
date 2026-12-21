@@ -49,27 +49,44 @@ const blades = /* glsl */ `
         outgoingLight += xsNight*xsCircuits.y*(vec3(1.,.43,.13)*beam*2.7
             + vec3(.36,.095,.031)*spill + vec3(.022,.010,.006));
     }
+    if (front && z<7.395 && abs(p.y)>5.1) {
+        // 01n.jpg: the three fins either side of the portal are washed from
+        // the top, fading towards the planting.
+        outgoingLight += xsNight*vec3(.66,.41,.165)*(.1+.9*smoothstep(-.5,7.6,z));
+    }
     if (z >= 45.35) {
         float up = max(0.,z-46.2);
         outgoingLight -= totalEmissiveRadiance * xsNight*(1.-xsCircuits.z);
-        if ((p.x>14.6 && abs(p.y)<3.5) || (p.y>13.7 && abs(p.x-5.46)<2.8))
+        if ((p.x>14.6 && abs(p.y)<3.5) || (p.y>13.5 && abs(p.x-5.46)<2.6))
             outgoingLight += xsNight*xsCircuits.z*vec3(1.,.78,.55)*.79*exp(-up*.47);
     }
-    if (z < 3.2 && p.x>5.6 && p.y>5.2) {
-        float spread = .54+.19*(3.2-z);
-        float spot = xsPool(abs(mod(p.y-6.52,2.68)-1.34),spread);
-        outgoingLight += xsNight*vec3(.43,.291,.198)*(.23+spot)*(.77-.079*z);
+`;
+
+// 01L.jpg and 01n.jpg: the tiled walls round the ramp in the light of the
+// lamps in its ceiling, brightest right below them.
+const ramp = /* glsl */ `
+    if (z < 3.31 && p.x>5.6 && p.x<14.05 && p.y>5.3 && p.y<13.9) {
+        float spread = .54+.19*(3.3-z);
+        float spot = xsPool(abs(mod(p.y-6.02,2.71)-1.355),spread);
+        if (p.x > 5.9) spot = .35;
+        outgoingLight += xsNight*diffuseColor.rgb*vec3(2.4,1.55,.92)*(.23+spot)*(.77-.079*z);
     }
 `;
 
 const balcony = (metal) => /* glsl */ `
-    bool east = p.x>11.25 && abs(p.y-.155)<3.94 && z>10.56;
-    bool north = p.y>13.1 && abs(p.x-5.46)<2.76 && z>4.18;
-    bool west = p.x< -14.3 && abs(p.y+4.5)<2.76 && z>4.18;
+    // Only inside the edge beams: the glass, metal band and tile in front of
+    // them face away from the downlights.
+    bool east = p.x>11.25 && p.x<14.75 && abs(p.y-.155)<3.94 && z>10.56;
+    bool north = p.y>13.1 && p.y<14. && abs(p.x-5.46)<2.76 && z>4.18;
+    bool west = p.x< -14.3 && p.x> -15.1 && abs(p.y+4.5)<2.76 && z>4.18;
     if (z<46.21 && (east || north || west)) {
-        float u = east ? abs(p.y-.155) : (north ? abs(p.x-5.46) : abs(p.y+4.5));
-        float dy = xsFloor(z)-.26-z;
-        float dx = east ? min(abs(u-.955),abs(u-2.8)) : abs(u-2.04);
+        // N and W lamps sit in the dropped ceiling, 82 cm under the slab, one
+        // per unit 35 cm in from the bay's left end seen from outside. The SE
+        // ones are in the soffit of the 80 cm edge beam at the same height.
+        // The lower part of each storey keeps the floor pool of the old lamps.
+        float u = abs(p.y-.15), s = north ? p.x-5.46 : p.y+4.5, f = xsFloor(z+.56);
+        float dy = f-(f>z ? .82 : .26)-z;
+        float dx = east ? min(abs(u-.965),abs(u-2.8)) : min(abs(s+.85),abs(s-2.35));
         float bounce = xsPool(dx,.63+max(0.,dy)*.34)*xsPool(dy-.42,.94);
         float cone = xsPool(dx,.32)*xsPool(dy,.52);
         outgoingLight += xsNight*xsCircuits.x*vec3(1.,.633,.36)*(.135*bounce+.103*cone)*${metal ? '.11' : '1.'};
@@ -77,11 +94,14 @@ const balcony = (metal) => /* glsl */ `
 `;
 
 const guard = /* glsl */ `
-    float u = p.x>14. ? abs(p.y-.155) : abs(p.x-5.46);
-    float reflection = smoothstep(.05,1.58,z-xsFloor(z));
+    // The glass runs from 59 cm below the floor to 1.25 m. The SW planter
+    // ledge has no downlights.
+    float s = p.x< -14. ? p.y+4.5 : p.x-5.46;
+    float lamp = p.x>14. ? abs(abs(p.y-.15)-.965) : min(abs(s+.85),abs(s-2.35));
+    float reflection = smoothstep(-.55,1.25,z-xsFloor(z));
     vec3 skyTint = p.x>14. ? mix(vec3(.38,.22,.14),vec3(.23,.236,.29),smoothstep(10.,39.,z))
                            : vec3(.076,.107,.17);
-    float softbox = xsPool(u-(p.x>14. ? .95 : 2.04),.7);
+    float softbox = p.y< -13. ? 0. : xsPool(lamp,.7);
     outgoingLight += xsNight * (.4+.6*reflection) *
         (skyTint*(.18+.82*xsCircuits.x)+vec3(.097,.069,.05)*softbox*xsCircuits.x);
 `;
@@ -144,7 +164,7 @@ export function nightShader(name) {
                 if (z>4.2 && z<46.2 && (p.x>13.9 || p.y>13.25)) {
                     float edge = p.y>13.25 ? abs(abs(p.x-5.46)-6.05) : abs(abs(p.y)-9.24);
                     outgoingLight += xsNight*xsCircuits.y*vec3(.51,.215,.071)*
-                        xsPool(edge,.24)*(.06+.9*exp(-(z-4.2)*.103));
+                        xsPool(edge,.24)*(.06+.9*exp(-(z-(p.x>13.9 ? 6.9 : 4.2))*.103));
                 }
             `;
             break;
@@ -158,6 +178,10 @@ export function nightShader(name) {
             break;
         case 'Honed stone':
             effect = flood;
+            break;
+        case 'Lobby marble':
+            // The piers stay grey beside the lit fins.
+            effect = flood.replace('.58*wash', '.16*wash');
             break;
         case 'Site asphalt':
             // Soft reflected light where the pedestrian walk and driveway
@@ -174,8 +198,11 @@ export function nightShader(name) {
                     xsPool(p.x-10.,4.5)*xsPool(p.y-12.,4.2);
             `;
             break;
-        case 'Insulated glass':
         case 'Graphite tile':
+            effect = ramp;
+            break;
+        case 'Insulated glass':
+        case 'Graphite flute':
         case 'Reveals':
         case 'Aluminium':
             break;
@@ -183,7 +210,7 @@ export function nightShader(name) {
             if (name !== 'Bark' && !/^(T\d+ |Planting )/.test(name)) return '';
             effect = planting;
     }
-    if (['Interior glass', 'Insulated glass', 'Graphite tile', 'Reveals', 'Aluminium'].includes(name))
+    if (['Interior glass', 'Insulated glass', 'Graphite tile', 'Graphite flute', 'Reveals', 'Aluminium'].includes(name))
         effect += balcony(name === 'Aluminium');
     return `
     if (xsNight > 0.) {
@@ -194,18 +221,19 @@ export function nightShader(name) {
 }
 
 // The 13 cm downlights become subpixel at the whole-building distance.
-// One depth-tested batch adds a soft corona, anchored under the actual slabs.
+// One depth-tested batch adds a soft corona, anchored under the actual edge
+// beams (A3) and dropped ceilings (N and W living room balconies).
 export function balconyLamps(THREE, uniforms) {
     const positions = [];
-    const lamp = (x, y, z) =>
-        positions.push(0.8417 * x + 0.53995 * y, z + 1 - 0.28, 0.53995 * x - 0.8417 * y);
+    const lamp = (x, y, z, drop = 0.83) =>
+        positions.push(0.8417 * x + 0.53995 * y, z + 1 - drop, 0.53995 * x - 0.8417 * y);
     for (let floor = 1; floor <= 13; floor++) {
         const h = floor <= 9 ? 4.2 + 3.2 * floor : 33 + (floor - 9) * 3.3;
-        for (const sign of [-1, 1]) {
-            lamp(-14.825, -4.5 + sign * 2.04, h);
-            if (floor >= 2) lamp(5.46 + sign * 2.04, 13.715, h);
-            if (floor >= 3) lamp(14.465, 0.155 + sign * 0.955, h);
+        for (const s of [-0.85, 2.35]) {
+            lamp(-14.95, -4.5 + s, h);
+            if (floor >= 2) lamp(5.46 + s, 13.84, h);
         }
+        for (const sign of [-1, 1]) if (floor >= 3) lamp(14.465, 0.15 + sign * 0.965, h);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

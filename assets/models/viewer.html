@@ -41,6 +41,12 @@ body.failed output{padding:0 20px}
 .site-labels button::after{content:' ＋';font-weight:700}
 .site-labels button:hover,.site-labels button:focus-visible{outline:2px solid #fff}
 @media(max-width:630px){nav{max-width:98vw}nav button{padding:10px min(1.15vw,7px);font-size:clamp(10px,3.13vw,12px)}.site-labels button{padding:4px 7px;font-size:11px}}
+@media(min-width:631px) and (max-width:760px){nav button{padding-inline:12px}}
+@media(max-width:450px){
+    nav{display:grid;grid-template-columns:repeat(3,1fr) auto 1fr;width:94vw;box-sizing:border-box;border-radius:24px}
+    nav button{font-size:13px;padding:10px 6px;min-height:40px}
+    body:not(.flying) #flight,#orbit{bottom:112px}
+}
 @media(min-width:631px) and (max-width:1070px){#orbit{bottom:88px;right:3vw}}
 
 aside{bottom:81px;text-shadow:0 1px 4px #fff8}
@@ -140,11 +146,120 @@ body > .xs-solar #xs-panel{right:calc(-1 * (var(--ui-space) + var(--time-space))
     .night #time:before{content:'☀'}
 }
 body.ui-hidden > :is(header,aside,.xs-solar,#time,#orbit,#photo-panel,#photo-toggle,#flight,nav,.site-labels){display:none!important}
-body.ui-hidden #ui-toggle{opacity:0;pointer-events:none}
+/* The same button brings the interface back. */
+body.ui-hidden #ui-toggle:not(:hover){opacity:.7}
+body.ui-hidden #ui-toggle .eye-off,body:not(.ui-hidden) #ui-toggle .eye{display:none}
 #ui-hint{display:none;position:fixed;bottom:10vh;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;border-radius:24px;padding:10px 17px;font-size:13px;color:white;background:#142d27da}
 .ui-hidden #ui-hint{display:block;animation:ui-hint 1.8s both}
 @keyframes ui-hint{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.ui-hidden #ui-hint{animation-timing-function:step-end}}
+#pick,#pick-panel{color:#203d35;border:1px solid #fffc;backdrop-filter:blur(16px);box-shadow:0 5px 24px #17252a26}
+#pick-bar{position:fixed;left:3vw;bottom:82px;display:flex;gap:7px}
+/* Same gold as the frame around the chosen unit. */
+[data-pick-clear],#pick-panel [data-pick-clear]{color:#49340a;background:#f6dfa4;border:1px solid #c9973a;font-weight:600}
+[data-pick-clear]:hover,#pick-panel [data-pick-clear]:hover{background:#ffedbf}
+#pick-clear{min-height:44px;padding:0 17px;box-shadow:0 5px 24px #17252a26}
+#pick{
+    display:flex;align-items:center;gap:8px;min-height:44px;padding:0 17px;
+    color:white;background:#294e43f2;border-color:#fff6;
+}
+#pick:hover,#pick[aria-expanded=true]{background:#173c33}
+#pick svg{width:19px;height:19px}
+#pick span:empty{display:none}
+#pick span{border-left:1px solid #fff6;padding-left:9px;font-variant-numeric:tabular-nums}
+#pick[hidden],[data-pick-clear][hidden],#pick-panel[hidden],#pick-tag[hidden],#pick-sides[hidden],
+body:is(.flying,.failed) :is(#pick-bar,#pick-panel,#pick-tag),
+body.ui-hidden > :is(#pick-bar,#pick-panel,#pick-tag){display:none!important}
+body.embedded :is(#pick-bar,#pick-panel){transition:opacity .32s}
+body.scanning :is(#pick-bar,#pick-panel){opacity:0;transition:none}
+aside{bottom:140px}
+#pick-panel{
+    position:fixed;z-index:21;top:90px;left:3vw;width:352px;padding:14px 16px 16px;border-radius:23px;background:#faf9f4f5;
+    font-size:13px;max-height:calc(100dvh - 236px);overflow:auto;overscroll-behavior:contain;
+}
+#pick-panel button{font-size:14px;color:inherit;padding:0}
+.pick-head{display:flex;align-items:center;min-height:36px;margin-bottom:8px}
+#pick-title{font-size:17px;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.pick-head small{font:12px/1.4 inherit;font-family:inherit;letter-spacing:0;margin:0 0 0 12px;color:#52665f}
+#pick-panel.chosen .pick-head small{display:none}
+#pick-panel [data-pick-clear]{margin-left:14px;padding:0 16px;min-height:36px}
+#pick-panel #pick-close{margin-left:auto;width:36px;height:36px;font-size:21px;font-weight:400;line-height:1}
+.pick-body{display:flex;gap:14px}
+.pick-map{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+#pick-plan{display:block;width:100%;height:auto;overflow:visible}
+#pick-plan .plate{fill:#dfe4dc;stroke:#b9c4b9;stroke-width:4}
+#pick-plan [data-unit]{cursor:pointer;outline:none}
+#pick-plan [data-unit] polygon{fill:#fdfcf8;stroke:#8fa097;stroke-width:4;stroke-linejoin:round;transition:fill .15s}
+#pick-plan text{font:600 46px system-ui;fill:#294e43;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#pick-plan [data-unit]:hover polygon{fill:#f3e3bb}
+#pick-plan [data-unit]:focus-visible polygon{stroke:#b9770f;stroke-width:9}
+#pick-plan [aria-pressed=true] polygon,#pick-plan [aria-pressed=true]:hover polygon{fill:#294e43;stroke:#173c33}
+#pick-plan [aria-pressed=true] text{fill:white}
+#pick-plan [aria-disabled=true]{pointer-events:none}
+#pick-plan [aria-disabled=true] polygon{fill:none;stroke-dasharray:12 12}
+#pick-plan [aria-disabled=true] text{fill:#9aa69f}
+#pick-plan .north path{fill:#7b8d83}
+#pick-plan .north text{font-size:38px;font-weight:500;fill:#5d7067}
+#pick-floors{display:grid;grid-template:repeat(7,36px)/repeat(2,50px);grid-auto-flow:column;gap:4px}
+#pick-panel #pick-floors button{border-radius:11px;background:#e6eae3;font-variant-numeric:tabular-nums}
+#pick-panel #pick-floors button:hover{background:#f3e3bb}
+#pick-panel #pick-floors button[aria-pressed=true]{background:#dfe9e2;box-shadow:inset 0 0 0 2px #294e43}
+#pick-panel.chosen #pick-floors button[aria-pressed=true]{color:white;background:#294e43}
+#pick-panel #pick-floors button:disabled{opacity:.35;cursor:default;background:none}
+#pick-sides{display:flex;background:#e6eae3;padding:3px;border-radius:20px}
+#pick-sides button{flex:1;min-height:34px}
+#pick-panel #pick-sides button[aria-pressed=true]{color:white;background:#294e43}
+[data-layout]{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+[data-layout] svg{width:19px;height:19px}
+#layout{min-height:44px;padding:0 18px;color:white;background:#294e43f2;border:1px solid #fff6;backdrop-filter:blur(16px);box-shadow:0 5px 24px #17252a26}
+#layout:hover{background:#173c33}
+#pick-panel #pick-layout{min-height:42px;color:white;background:#294e43}
+#pick-panel #pick-layout:hover{background:#173c33}
+[data-layout]:disabled{opacity:.75;cursor:progress}
+[data-layout][hidden],#plan-note[hidden],body:not(.plan-open) #plan-note,body.plan-open :is(#flight,#pick-sides),
+body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-note{display:none}
+#plan-note{
+    position:fixed;left:50%;bottom:82px;transform:translateX(-50%);margin:0;padding:7px 16px;border-radius:16px;pointer-events:none;
+    color:white;background:#182e2ac9;font-size:12px;line-height:1.6;text-align:center;width:max-content;max-width:94vw;
+}
+#plan-note .touch-help{display:none}
+#plan-note small{display:block;font-family:inherit;font-size:10px;font-weight:400;line-height:1.4;letter-spacing:0;opacity:.72}
+@media(min-width:631px) and (max-width:1070px){#plan-note small{display:inline;margin-left:10px}}
+@media(min-width:1071px) and (max-width:1180px){#plan-note{left:58%}}
+@media(pointer:coarse){#plan-note .touch-help{display:inline}#plan-note .mouse-help{display:none}}
+#pick-tag{
+    position:fixed;z-index:20;left:0;top:0;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:16px;
+    color:white;background:#182e2ae0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;
+}
+@media(max-width:1070px){#pick-bar{bottom:142px}#pick,#pick-clear,#layout{min-height:40px;padding:0 14px;font-size:13px}}
+@media(max-width:630px){
+    #pick-bar{bottom:116px}
+    #pick,#pick-clear,#layout{min-height:36px;font-size:12px}
+    #plan-note{top:74px;bottom:auto;padding:5px 14px;font-size:11px}
+    body.picking :is(nav,#flight,#pick-bar,#orbit){display:none}
+    #pick-panel{
+        top:auto;bottom:0;left:0;width:100%;max-height:60dvh;border-radius:22px 22px 0 0;
+        padding:10px 5vw max(14px,env(safe-area-inset-bottom));
+    }
+    #pick-floors{grid-template-rows:repeat(7,32px)}
+    .pick-map{max-width:260px;margin-inline:auto}
+}
+@media(max-width:450px){#pick-bar{bottom:156px}}
+@media(max-height:620px) and (min-width:631px){
+    #pick-panel{top:82px;max-height:calc(100dvh - 92px)}
+    body.picking :is(#flight,#pick-bar){display:none}
+    body.picking #plan-note{left:calc(50% + 190px);max-width:calc(100vw - 420px)}
+    #pick-floors{grid-template-rows:repeat(7,30px)}
+}
+@media(max-height:440px) and (min-width:631px){
+    body.picking nav{display:none}
+    #pick-panel{padding:8px 16px 12px}
+    #plan-note :is(.mouse-help,.touch-help,br){display:none}
+    #plan-note small{display:inline;margin-left:10px}
+    .pick-head{margin-bottom:4px}
+    #pick-plan{height:160px}
+    #pick-floors{grid-template-rows:repeat(7,28px);gap:3px 4px}
+}
 </style>
 <link rel="stylesheet" href="../../css/solar.css">
 </head><body>
@@ -174,7 +289,8 @@ body.ui-hidden #ui-toggle{opacity:0;pointer-events:none}
 </section>
 <button id="ui-toggle" type="button" aria-label="隱藏介面" aria-keyshortcuts="H" title="隱藏介面（H）" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 3l18 18M10 5.3A10 10 0 0 1 12 5c6 0 10 7 10 7a20 20 0 0 1-3.1 3.9M6.3 6.5A20 20 0 0 0 2 12s4 7 10 7a10 10 0 0 0 5.7-1.7M10 10a3 3 0 0 0 4 4"/>
+        <path class="eye-off" d="M3 3l18 18M10 5.3A10 10 0 0 1 12 5c6 0 10 7 10 7a20 20 0 0 1-3.1 3.9M6.3 6.5A20 20 0 0 0 2 12s4 7 10 7a10 10 0 0 0 5.7-1.7M10 10a3 3 0 0 0 4 4"/>
+        <path class="eye" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/>
     </svg>
     <span>隱藏介面</span>
 </button>
@@ -187,6 +303,36 @@ body.ui-hidden #ui-toggle{opacity:0;pointer-events:none}
     </svg>
     <span>自動旋轉</span>
 </button>
+<div id="pick-bar">
+<button id="pick" type="button" aria-expanded="false" aria-controls="pick-panel" title="選擇戶別與樓層" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 21V3h14v18ZM5 9h14M5 15h14M12 3v18"/><path d="M12 9h7v6h-7Z" fill="currentColor"/>
+    </svg>選戶<span></span>
+</button>
+<button id="layout" type="button" data-layout hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 3.5h17v17h-17ZM3.5 12h7M14 12h6.5M10.5 3.5V8M10.5 12v8.5"/>
+    </svg><span>看格局</span>
+</button>
+<button id="pick-clear" type="button" data-pick-clear hidden>取消選戶</button>
+</div>
+<section id="pick-panel" aria-label="選擇戶別與樓層" hidden>
+    <div class="pick-head">
+        <strong id="pick-title" aria-live="polite">選戶</strong><small>點平面圖或外牆選擇</small>
+        <button type="button" data-pick-clear hidden>取消選戶</button>
+        <button type="button" id="pick-close" aria-label="關閉選戶">×</button>
+    </div>
+    <div class="pick-body">
+        <div class="pick-map">
+            <svg id="pick-plan" viewBox="311 72 896 833" role="group" aria-label="戶別"></svg>
+            <div id="pick-sides" role="group" aria-label="觀看哪一側" hidden></div>
+            <button id="pick-layout" type="button" data-layout hidden><span>看格局</span></button>
+        </div>
+        <div id="pick-floors" role="group" aria-label="樓層"></div>
+    </div>
+</section>
+<div id="pick-tag" hidden></div>
+<p id="plan-note"><span class="mouse-help">拖曳旋轉　右鍵平移　滾輪縮放　點其他戶可切換</span><span class="touch-help">單指旋轉　雙指平移縮放　點其他戶可切換</span><br>傢俱、家電及裝潢為空間規劃示意，不含於本案銷售範圍<small>部分傢俱及設備模型：Amazon.com、WOODPORT、bledr、boitaloran，CC BY 4.0，經修改</small></p>
 <div id="flight" hidden>
     <div class="flight-guide in-flight" id="flight-help">
         <span class="key-help">拖曳轉頭 · 右鍵平移 · 滾輪前後 · 連點兩下靠近<br>WASD 移動　Q 下降 · E 上升　方向鍵轉頭</span>
@@ -217,7 +363,7 @@ body.ui-hidden #ui-toggle{opacity:0;pointer-events:none}
         <button data-code="KeyQ" title="下降 Q">下降</button>
     </div>
 </div>
-<nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button><button>周邊</button></nav>
+<nav aria-label="觀看角度"><button>主視角</button><button>鳥瞰</button><button>背面</button><button>立面</button><button>門廳</button><button>頂冠</button><button>水景</button><button>林蔭</button><button>停車場入口</button><button>周邊</button></nav>
 <div class="site-labels" aria-label="周邊近景" hidden><button>長春街 · 6 m</button><button>長春街 · 12 m</button><button>冷水坑溪</button></div>
 <script>
 if (window !== window.parent) document.body.classList.add('embedded');
@@ -229,5 +375,5 @@ function showModelError(error) {
     document.querySelector('output').textContent = '模型載入失敗，請確認瀏覽器支援 WebGL 並重新開啟。';
 }
 </script>
-<script type="module">import('./viewer.js').catch(showModelError)</script>
+<script type="module">import('./viewer.js?v=51').catch(showModelError)</script>
 </body></html>

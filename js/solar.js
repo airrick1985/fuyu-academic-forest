@@ -74,6 +74,6 @@ export function sunlight(date, minute) {
     const p = sunPosition(date, minute);
     p.dusk = 1 - smooth(-6, 7, p.elevation);
     p.warmth = 1 - smooth(0, 26, p.elevation);
-    p.strength = 3.05 * smooth(0, 5, p.elevation) * (0.34 + 0.66 * smooth(0, 32, p.elevation));
+    p.strength = 2.7 * smooth(0, 5, p.elevation) * (0.34 + 0.66 * smooth(0, 32, p.elevation));
     return p;
 }

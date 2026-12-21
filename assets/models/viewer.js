@@ -1,10 +1,14 @@
 import { reveal } from './reveal.js';
-import { freeCamera } from './free-camera.js?v=2';
+import { freeCamera } from './free-camera.js?v=3';
+import { blendPlan, blendPose, blocked, detour, planPose, unitPose } from './units.js';
+import { cutLevel, interiorPlan } from './interior.js?v=19';
+import { unitHighlight } from './unit-highlight.js';
+import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=2';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=7';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=16';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });
 const canvas = r.domElement;
 document.body.prepend(canvas);
 r.shadowMap.enabled = true;
@@ -151,6 +155,31 @@ const mirrorPlanes = {
 };
 let exterior,
     animated = false;
+// Looking into one floor. A level plane takes away everything above the cut.
+// `open` runs from the closed tower, 0, to the furnished plan, 1.
+const layout = interiorPlan(r);
+sc.add(layout.root);
+const section = { on: false, open: 0, floor: 8, wide: 1, head: 0, foot: 0, home: null, busy: false };
+const cutPlane = new T.Plane(new T.Vector3(0, -1, 0), 60);
+function setSection(open, floor) {
+    Object.assign(section, { open, floor });
+    layout.root.visible = open > 0;
+    if (!open) return;
+    layout.show(floor);
+    cutPlane.constant = T.MathUtils.lerp(56.4, cutLevel(floor), T.MathUtils.smoothstep(open, 0, .6));
+}
+// Materials need another program once a clipping plane is in use. Build them
+// before the camera moves, so the flight does not stop for the compiler.
+async function prepareSection() {
+    layout.adopt(sc);
+    r.clippingPlanes = [cutPlane];
+    r.autoClear = false;
+    r.render(new T.Scene(), cam);
+    const compiled = r.compileAsync(sc, cam);
+    r.autoClear = true;
+    r.clippingPlanes = [];
+    await compiled;
+}
 function mirrors() {
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
@@ -164,11 +193,11 @@ function mirrors() {
         const water = name !== 'front';
         const stream = name === 'creek';
         xsMirrorMix.value = 0;
-        if (distance <= 0 || !frustum.intersectsObject(mesh)) continue;
+        if (section.open || distance <= 0 || !frustum.intersectsObject(mesh)) continue;
         const range = cam.position.distanceTo(mesh.geometry.boundingSphere.center);
         if (stream) {
             // The creek's large bounding sphere encloses the lobby and garden.
-            if (!free.active && (focus === 4 || focus === 6 || focus === 7)) continue;
+            if (!free.active && (focus === 4 || focus === 6 || focus === 7 || focus === garageView)) continue;
             animated = true;
         }
         if (range > (stream ? 86 : 68)) continue;
@@ -201,7 +230,10 @@ function mirrors() {
 }
 function frame(seconds) {
     exterior.update(cam, seconds);
+    layout.shade(sc);
+    if (section.open) r.clippingPlanes = [cutPlane];
     r.render(sc, cam);
+    r.clippingPlanes = [];
 }
 // Orbit the camera only. True north, solar direction and cached shadows stay fixed.
 const orbit = document.querySelector('#orbit');
@@ -228,6 +260,7 @@ function togglePhoto() {
     if (!photoPanel.hidden) {
         takeControl();
         if (!document.querySelector('#xs-panel').hidden) document.querySelector('.xs-toggle').click();
+        if (innerWidth < 1280) picker.close();
         setFocalLength(focalLength);
     } else {
         photoToggle.focus({ preventScroll: true });
@@ -279,6 +312,7 @@ function toggleInterface() {
     const label = uiHidden ? '顯示介面' : '隱藏介面';
     uiToggle.setAttribute('aria-label', label);
     uiToggle.title = label + '（H）';
+    uiToggle.querySelector('span').textContent = label;
     uiToggle.focus({ preventScroll: true });
     draw();
 }
@@ -293,13 +327,19 @@ window.addEventListener(
         );
         const shortcut = !editing && event.code === 'KeyH';
         const shoot = !editing && !photoPanel.hidden && event.code === 'KeyP';
-        if (!shortcut && !shoot && !((uiHidden || !photoPanel.hidden) && event.key === 'Escape')) return;
+        const closing =
+            event.key === 'Escape' &&
+            (uiHidden || !photoPanel.hidden || picker.open || section.on || (chosen && !free.active));
+        if (!shortcut && !shoot && !closing) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!event.repeat) {
             if (shoot) shutter.click();
             else if (shortcut || uiHidden) toggleInterface();
-            else togglePhoto();
+            else if (!photoPanel.hidden) togglePhoto();
+            else if (picker.open) picker.close();
+            else if (section.on) leavePlan();
+            else cancelUnit();
         }
     },
     true,
@@ -349,7 +389,9 @@ reducedMotion.addEventListener('change', () => {
 
 let lastFrame = 0;
 function tick(ms) {
-    if (free.active && !document.hidden && free.update(ms)) {
+    if (trip && !document.hidden) {
+        moveToUnit(ms);
+    } else if (free.active && !document.hidden && free.update(ms)) {
         draw();
     } else if (!free.active && autoOrbit && focus === 0 && !document.hidden) {
         if (orbitTime) {
@@ -379,6 +421,16 @@ let intro = 0,
     dist = 157,
     cy = 27,
     lift = 21;
+const garageView = 8;
+const siteView = 9;
+const unitView = 10; // 選戶，不在下方的視角列
+const targets = {
+    4: [15.22, 0.155],
+    6: [-22.17, -3.97],
+    7: [21.5, -0.38],
+    [garageView]: [10.58, 15.25],
+    [siteView]: [4, 8],
+};
 const presets = [
     [78, 0, 157, 27, 21],
     [51, 34, 173, 23, 0],
@@ -388,6 +440,7 @@ const presets = [
     [69, 28, 86, 46, 0],
     [66, 12, 7, 1.25, 0],
     [126, 2, 16.9, 2.45, 0],
+    [40.68, 2, 11.3, 2.60, 0],
     [212.68, 88, 227, 2.5, 0],
 ];
 const siteLabels = document.querySelector('.site-labels');
@@ -405,7 +458,7 @@ sites.forEach((site, i) => {
     };
 });
 function labelSite() {
-    siteLabels.hidden = free.active || focus !== 8 || siteDetail !== null || el < 70 || dist < 140;
+    siteLabels.hidden = free.active || focus !== siteView || siteDetail !== null || el < 70 || dist < 140;
     if (siteLabels.hidden) return;
     sites.forEach(({ pin }, i) => {
         const screen = pin.clone().project(cam);
@@ -419,43 +472,295 @@ function labelSite() {
             x < 0 || x > innerWidth || y < 38 || y > innerHeight - 92 ? 'hidden' : 'visible';
     });
 }
+// Keep the short walking range inside the site. At street-level orbit
+// distances the old fixed near plane quantised adjacent panes to the
+// same depth. Limit the adjustment near the ground for downward views.
+function nearPlane({ x, y, z }, minimum) {
+    const outside = Math.max(0, Math.hypot(x, z) - 55);
+    const horizontal = Math.min(outside * 0.065, Math.max(0.25, y * 0.8));
+    return Math.max(minimum, horizontal, (y - 60) * 0.15);
+}
+const marker = unitHighlight(r);
+const unitSpot = { x: 0, y: 0 };
+let chosen = null, trip = null;
+let framing = null; // Framing between the panels. Kept as is once the choice is cancelled.
+let lens = null; // The framing last used, where the next flight starts.
+// Fit the unit between the open panels. `fit` also steps back on narrow screens.
+function unitFrame() {
+    let left = 0, right = innerWidth, top = 0, bottom = innerHeight;
+    const list = picker.panel.getBoundingClientRect();
+    if (list.width > innerWidth * 0.6) bottom = list.top;
+    else if (list.width) left = list.right;
+    const light = document.querySelector('#xs-panel').getBoundingClientRect();
+    if (light.width && innerWidth >= 1024) right = light.left;
+    else if (light.width && innerHeight > innerWidth) top = light.bottom;
+    const width = Math.max(right - left, innerWidth * 0.3), height = Math.max(bottom - top, innerHeight * 0.3);
+    // A plan fills the picture, so it also stays clear of the note and the
+    // buttons, and takes the space beside or below the panel, whichever holds
+    // more. On the way out the note is gone, but still counts.
+    if (section.on) {
+        const note = document.querySelector('#plan-note').getBoundingClientRect();
+        const high = note.height && note.top < innerHeight / 2, bar = high && document.querySelector('#pick-bar').getBoundingClientRect();
+        section.head = Math.max(high ? note.bottom : 0, document.querySelector('#time').getBoundingClientRect().bottom);
+        section.foot = bar.height ? innerHeight - bar.top : note.height && !high ? innerHeight - note.top : 0;
+    }
+    const low = Math.min(bottom, innerHeight - section.foot);
+    const space = (x0, y0) => {
+        const w = Math.max(right - x0, innerWidth * 0.3), h = Math.max(low - y0, innerHeight * 0.3);
+        return { plan: Math.max(innerHeight / h, (section.wide * innerHeight) / w), x: (innerWidth - x0 - right) / 2, y: (innerHeight - y0 - low) / 2 };
+    };
+    const head = Math.max(top, section.head);
+    const [best] = [space(left, head), ...(left ? [space(0, Math.max(head, list.bottom))] : [])].sort((p, q) => p.plan - q.plan);
+    return {
+        fit: Math.max(1, innerHeight / height, (1.12 * innerHeight) / width),
+        plan: best.plan,
+        x: T.MathUtils.lerp((innerWidth - left - right) / 2, best.x, section.open),
+        y: T.MathUtils.lerp((innerHeight - top - bottom) / 2, best.y, section.open),
+    };
+}
+function orbitUnit(photoFov) {
+    if (chosen || !framing) framing = unitFrame();
+    const area = framing;
+    const k = trip ? trip.ease : 1;
+    const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
+    const d = dist * T.MathUtils.lerp(area.fit, area.plan, section.open);
+    const target = plan(unitSpot.x, unitSpot.y, cy);
+    cam.position
+        .set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), -d * Math.cos(e) * Math.cos(a))
+        .add(target);
+    cam.position.y = Math.max(1.55, cam.position.y);
+    cam.near = nearPlane(cam.position, 0.14);
+    cam.lookAt(target);
+    const from = trip?.lens ?? area;
+    const x = T.MathUtils.lerp(from.x, area.x, k), y = T.MathUtils.lerp(from.y, area.y, k);
+    const fov = T.MathUtils.lerp(from.fov ?? 29, 29, k);
+    cam.fov = photoFov ?? fov;
+    cam.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+    lens = { x, y, fov, d, h: cy, at: { ...unitSpot } };
+    return d;
+}
+function moveToUnit(ms) {
+    const { from, to, start, duration, previous } = trip;
+    const t = duration ? T.MathUtils.clamp((ms - start) / duration, 0, 1) : 1;
+    const k = t * t * t * (t * (6 * t - 15) + 10);
+    trip.ease = k;
+    const { cut } = trip;
+    const pose = (cut ? blendPlan : blendPose)(from, to, k);
+    ({ az, el, dist, cy } = pose);
+    Object.assign(unitSpot, { x: pose.x, y: pose.y });
+    // Slide between floors of one unit. Otherwise fade out, fly, then fade in.
+    // A choice cancelled on the way leaves nothing to show.
+    let shown = null;
+    if (!chosen) marker.clear();
+    else if (previous?.id === chosen.id)
+        shown = { id: chosen.id, floor: T.MathUtils.lerp(previous.floor, chosen.floor, k), amount: T.MathUtils.lerp(previous.amount, 1, k) };
+    else if (previous && k < 0.4) shown = { ...previous, amount: previous.amount * (1 - k / 0.4) };
+    else shown = { ...chosen, amount: T.MathUtils.smoothstep(k, 0.55, 1) };
+    if (cut) {
+        section.wide = T.MathUtils.lerp(cut.wide[0], cut.wide[1], k);
+        setSection(T.MathUtils.lerp(cut.open[0], cut.open[1], k), T.MathUtils.lerp(cut.floor[0], cut.floor[1], k));
+        layout.pick(cut.home[0], chosen && cut.home[1], T.MathUtils.smoothstep(k, .15, .75));
+        // The gold frame gives way to the plan.
+        if (shown) shown.amount *= 1 - T.MathUtils.smoothstep(section.open, 0, .25);
+    }
+    if (shown) marker.show(shown.id, shown.floor, shown.amount);
+    trip.shown = shown;
+    if (t === 1) {
+        trip = null;
+        if (section.open && !section.on) setSection(0, section.floor);
+        // Have the plan ready by the time someone asks for it.
+        if (chosen && hasLayout) layout.load().catch(() => {});
+    }
+    draw();
+}
+function goToUnit({ id, floor, side, moved }) {
+    if (section.on) return goToPlan(id, floor, moved);
+    const preset = unitPose(id, floor, side);
+    const previous = trip ? trip.shown : chosen && { id: chosen.id, floor: chosen.floor, amount: 1 };
+    let from, start = null;
+    if (chosen) from = { ...unitSpot, cy, az, el, dist };
+    else {
+        // Pick up exactly where the current view is looking from.
+        start = lens;
+        from = { ...lens.at, cy: lens.h, az, el, dist: lens.d / unitFrame().fit };
+        from.via = detour(from);
+    }
+    let to = preset;
+    if (!moved && focus === unitView) {
+        // Another floor of the same unit keeps the angle and zoom in use.
+        const base = trip ? trip.to : from;
+        const old = unitPose(id, chosen.floor, side);
+        to = { ...base, cy: base.cy + preset.cy - old.cy, el: base.el + preset.el - old.el };
+    }
+    const turn = Math.abs((((to.az - from.az) % 360) + 540) % 360 - 180);
+    const climb = Math.abs(to.cy - from.cy);
+    chosen = { id, floor };
+    if (focus !== unitView) {
+        focus = unitView;
+        lift = 0;
+        siteDetail = null;
+        setOrbit(autoOrbit);
+        document.body.classList.add('close');
+        document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-pressed', false));
+    }
+    trip = {
+        from, to, previous, lens: start, ease: 0, shown: previous, start: performance.now(),
+        // Chosen while the floor is still closing: finish that on the way.
+        cut: section.open ? { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [id, id] } : null,
+        duration: reducedMotion.matches || (start && blocked(from, to)) ? 0 : moved ? T.MathUtils.clamp(900 + turn * 8 + climb * 12, 900, 2600) + (from.via ? 1200 : 0) : 450 + Math.min(climb, 40) * 22,
+    };
+    moveToUnit(trip.start);
+    showLayoutButtons();
+}
+// The furnished plan of one floor. Enter it from the facade, or move on to
+// another home or floor while it is open.
+function goToPlan(id, floor, moved) {
+    const goal = planPose(id, floor);
+    const from = { ...unitSpot, cy, az, el, dist };
+    const same = section.home === id, shown = chosen?.id ?? null;
+    if (!section.open) Object.assign(section, { floor, wide: goal.wide });
+    let to = goal;
+    if (section.open === 1) {
+        // Keep the angle in use. Another floor of the same home keeps the zoom too.
+        const base = trip ? trip.to : from;
+        if (!same) to = { ...goal, az: base.az, el: base.el };
+        else if (!moved) to = { ...base, cy: base.cy + goal.cy - planPose(id, chosen?.floor ?? Math.round(section.floor)).cy };
+    }
+    const travel = Math.hypot(to.x - from.x, to.y - from.y) + Math.abs(to.cy - from.cy);
+    trip = {
+        from, to, previous: section.open === 1 ? null : trip ? trip.shown : { ...chosen, amount: 1 }, lens: null, ease: 0, start: performance.now(),
+        cut: { open: [section.open, 1], floor: [section.floor, floor], wide: [section.wide, goal.wide], home: [section.open ? shown : id, id] },
+        duration: reducedMotion.matches ? 0 : section.open < 1 ? 2600 : T.MathUtils.clamp(520 + travel * 34, 600, 1500),
+    };
+    trip.shown = trip.previous;
+    chosen = { id, floor };
+    section.home = id;
+    moveToUnit(trip.start);
+    showLayoutButtons();
+}
+function leavePlan() {
+    // With the choice cancelled, return to the home last looked at.
+    const id = section.home, floor = chosen?.floor ?? Math.round(section.floor);
+    const from = { ...unitSpot, cy, az, el, dist }, above = planPose(id, floor);
+    // Rise over the plan first if the camera is low or close, then swing out.
+    if (section.open === 1 && (el < 70 || dist < above.dist * .75)) from.via = { ...above, az };
+    section.on = false;
+    trip = {
+        from, to: unitPose(id, floor, picker.side), previous: { id, floor, amount: 0 }, shown: null, lens: null, ease: 0, start: performance.now(),
+        cut: { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [chosen && id, id] },
+        duration: reducedMotion.matches ? 0 : from.via ? 3200 : 2400,
+    };
+    moveToUnit(trip.start);
+    showLayoutButtons();
+}
+// The offline file carries the exterior only.
+const hasLayout = !document.getElementById('data');
+const layoutButtons = document.querySelectorAll('[data-layout]');
+function showLayoutButtons(message) {
+    for (const b of layoutButtons) {
+        b.hidden = !(chosen || section.on) || !hasLayout;
+        b.disabled = section.busy;
+        b.querySelector('span').textContent = message ?? (section.busy ? '載入格局中…' : section.on ? '關閉格局' : '看格局');
+    }
+    document.body.classList.toggle('plan-open', section.on);
+}
+async function toggleLayout() {
+    if (section.busy) return;
+    if (section.on) return leavePlan();
+    if (!chosen) return;
+    if (!layout.ready || !section.compiled) {
+        section.busy = true;
+        showLayoutButtons();
+        let failed = false;
+        try {
+            await layout.load();
+            await prepareSection();
+            section.compiled = true;
+        } catch (error) {
+            console.warn('格局未載入', error);
+            failed = true;
+        }
+        section.busy = false;
+        showLayoutButtons(failed ? '載入失敗，再試一次' : undefined);
+        // The visitor may have moved on in the meantime.
+        if (failed || !chosen || free.active || section.on) return;
+    }
+    layout.adopt(sc); // Anything added to the scene since
+    section.on = true;
+    showLayoutButtons();
+    goToPlan(chosen.id, chosen.floor, true);
+}
+for (const b of layoutButtons) b.onclick = toggleLayout;
+// Plan metres per pixel to the right and away from the camera.
+function planStep(dx, dy) {
+    const unit = 2 * lens.d * Math.tan((cam.fov * Math.PI) / 360) / innerHeight;
+    const a = (az * Math.PI) / 180, up = (-dy * unit) / Math.sin((el * Math.PI) / 180), right = dx * unit;
+    const x = -right * Math.cos(a) - up * Math.sin(a), z = -right * Math.sin(a) + up * Math.cos(a);
+    return [x * Math.sin(bearing) - z * Math.cos(bearing), -x * Math.cos(bearing) - z * Math.sin(bearing)];
+}
+function slidePlan([x, y]) {
+    const shift = (spot) => {
+        spot.x = T.MathUtils.clamp(spot.x + x, -16, 16);
+        spot.y = T.MathUtils.clamp(spot.y + y, -16, 16);
+    };
+    shift(unitSpot);
+    nudge(shift);
+}
+// Only the highlight goes. The camera stays where it is, or finishes its flight.
+function cancelUnit() {
+    if (!chosen) return;
+    // An open floor stays open, with every home lit alike.
+    if (section.on) layout.pick(null, null, 1);
+    chosen = null;
+    if (trip) trip.previous = trip.shown = null;
+    marker.clear();
+    picker.reset(true);
+    showLayoutButtons();
+    draw();
+}
+// Dragging or zooming during a flight bends the rest of it.
+function nudge(change) {
+    if (!trip) return;
+    for (const pose of [trip.from, trip.from.via, trip.to]) if (pose) change(pose);
+}
 function presetCamera(photoFov) {
+    if (focus === unitView) return orbitUnit(photoFov);
     // setViewOffset changes cam.aspect, so use the viewport for reproducible framing.
     const aspect = innerWidth / innerHeight;
     // Widen the view before backing into the trees on portrait displays.
     const portrait = focus === 6 ? T.MathUtils.clamp((0.89 - aspect) / 0.43, 0, 1) : 0;
     const a = ((az + intro * (focus === 4 ? -1.8 : 6)) * Math.PI) / 180,
         e = (Math.min(88, el + portrait * 14) * Math.PI) / 180;
-    // Fit a tall screen by increasing the lens angle rather than moving past
-    // the far plane. Preserve depth precision for markings on the asphalt.
-    const siteFit = focus === 8 ? Math.max(1, (siteDetail ? 0.85 : 1.27) / aspect) : 1;
+    // On tall screens widen the lens to keep the driveway in frame and
+    // the overview within the far plane without moving the camera.
+    const minAspect = focus === garageView ? 1.22 : focus === siteView ? (siteDetail ? 0.85 : 1.27) : 0;
+    const fit = Math.max(1, minAspect / aspect);
     const d =
         dist *
-        (focus === 8
+        (minAspect > 0
             ? 1
             : focus === 6
               ? 1 + portrait * 0.18
               : Math.max(1, (focus === 4 ? 0.415 : 0.665) / aspect));
     const k = Math.min(lift, d * 0.27);
-    const [x, y] = siteDetail?.target ||
-        { 4: [15.22, 0.155], 6: [-22.17, -3.97], 7: [21.5, -0.38], 8: [4, 8] }[focus] || [0, 0];
+    const [x, y] = siteDetail?.target || targets[focus] || [0, 0];
     const target = plan(x, y, cy - k + intro * (focus === 4 ? 1.4 : 3.2));
     cam.position
         .set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), -d * Math.cos(e) * Math.cos(a))
         .add(target);
     cam.position.y = Math.max(1.55, cam.position.y);
-    cam.near = Math.max(0.14, (cam.position.y - 60) * 0.15);
+    cam.near = nearPlane(cam.position, 0.14);
     cam.lookAt(target);
-    cam.fov =
-        focus === 6
-            ? 43 + portrait * 25
-            : focus === 7
-              ? 36
-              : focus === 4
-                ? 50.5 + intro * 27
-                : 29 + intro * 0.35;
-    if (siteFit > 1)
-        cam.fov = T.MathUtils.radToDeg(2 * Math.atan(siteFit * Math.tan(T.MathUtils.degToRad(cam.fov / 2))));
+    if (focus === 4) cam.fov = 50.5 + intro * 27;
+    else if (focus === 6) cam.fov = 43 + portrait * 25;
+    else if (focus === 7) cam.fov = 36;
+    else if (focus === garageView) {
+        // Leave room above the sign for the toolbar on short landscape screens.
+        cam.fov = 39 + T.MathUtils.clamp((500 - innerHeight) / 20, 0, 9);
+    } else cam.fov = 29 + intro * 0.35;
+    if (fit > 1)
+        cam.fov = T.MathUtils.radToDeg(2 * Math.atan(fit * Math.tan(T.MathUtils.degToRad(cam.fov / 2))));
+    const fov = cam.fov;
     if (photoFov) cam.fov = photoFov;
     const sy = (k * innerHeight) / (d * 2 * Math.tan((cam.fov * Math.PI) / 360));
     // Keep the building below the sliders on narrow portrait displays.
@@ -468,6 +773,7 @@ function presetCamera(photoFov) {
     const scale = viewHeight / innerHeight;
     const offset = focus === 0 ? -intro * 0.038 * viewHeight : 0;
     cam.setViewOffset(innerWidth, viewHeight, offset, -sy * scale - inset, innerWidth, innerHeight);
+    lens = { x: offset, y: -sy * scale - inset, fov, d, h: cy - k + intro * (focus === 4 ? 1.4 : 3.2), at: { x, y } };
     return d;
 }
 function draw() {
@@ -479,7 +785,7 @@ function draw() {
         : T.MathUtils.radToDeg(2 * Math.atan(18 / (focalLength * Math.max(1, innerWidth / innerHeight))));
     let d;
     if (free.active) {
-        free.apply(photoFov);
+        free.apply(photoFov, nearPlane);
         d = cam.position.length();
     } else {
         d = presetCamera(photoFov);
@@ -490,10 +796,12 @@ function draw() {
     mirrors();
     labelSite();
     frame(performance.now() * 0.001);
+    if (section.open < .3) marker.render(cam, solar.dusk);
 }
 function resize() {
     r.setPixelRatio(Math.min(2, devicePixelRatio));
     r.setSize(innerWidth, innerHeight);
+    framing = null;
     draw();
 }
 function illuminate(light) {
@@ -501,6 +809,7 @@ function illuminate(light) {
     const { dusk, warmth, east, up, north } = light;
     document.body.classList.toggle('night', dusk > 0.5);
     document.querySelector('#time').textContent = dusk > 0.5 ? '☀　日景' : '☾　夜景';
+    layout.light(light, draw);
     if (!exterior) return;
     const levels = setSunlight({ sun, hemi, exterior }, light);
     for (const [m, day, night] of lights) m.emissive.lerpColors(day, night, dusk);
@@ -519,9 +828,16 @@ function illuminate(light) {
     draw();
 }
 function view(i) {
-    if (i === 8 && !document.querySelector('#xs-panel').hidden) document.querySelector('.xs-toggle').click();
+    if ((i === siteView || i === garageView) && !document.querySelector('#xs-panel').hidden)
+        document.querySelector('.xs-toggle').click();
     siteDetail = null;
     focus = i;
+    trip = chosen = null;
+    section.on = false;
+    setSection(0, section.floor);
+    showLayoutButtons();
+    marker.clear();
+    picker.reset();
     setOrbit(autoOrbit);
     document.body.classList.toggle('close', i === 4 || i === 3 || i >= 6);
     [az, el, dist, cy, lift] = presets[i];
@@ -531,14 +847,56 @@ function view(i) {
 document.querySelectorAll('nav button').forEach((b, i) => (b.onclick = () => view(i)));
 const solarHost = document.querySelector('.xs-solar');
 const controls = solarControls(solarHost, illuminate);
-solarHost.addEventListener('panelresize', draw);
+const solarPanel = document.querySelector('#xs-panel');
+const picker = unitPicker(goToUnit, cancelUnit, (open) => {
+    if (open) {
+        takeControl();
+        // Smaller screens only have room for one panel beside the building.
+        if (innerWidth < 1280 && !photoPanel.hidden) togglePhoto();
+        if (innerWidth < 1280 && !solarPanel.hidden) solarHost.querySelector('.xs-toggle').click();
+    } else marker.hover(null);
+    draw();
+});
+solarHost.addEventListener('panelresize', () => {
+    if (innerWidth < 1280 && !solarPanel.hidden) picker.close();
+    draw();
+});
 document.querySelector('#time').onclick = () => controls.setMinute(solar.dusk > 0.5 ? 540 : 1200);
 window.onresize = resize;
 canvas.oncontextmenu = (e) => e.preventDefault();
 const drag = new Map();
+let pickTap = null;
+function unitAt(e) {
+    if (section.on) {
+        const ray = new T.Raycaster();
+        ray.setFromCamera({ x: (2 * e.clientX) / innerWidth - 1, y: 1 - (2 * e.clientY) / innerHeight }, cam);
+        return layout.unitAt(ray.ray, Math.round(section.floor));
+    }
+    return marker.pick((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight, cam);
+}
+// With the list open, name the unit under the mouse before it is clicked.
+function point(e) {
+    let hit = e && (picker.open || section.on) && !uiHidden && !trip ? unitAt(e) : null;
+    if (section.on && hit?.id === chosen?.id) hit = null;
+    picker.point(hit, e);
+    canvas.style.cursor = hit ? 'pointer' : '';
+    if (marker.hover(section.on ? null : hit)) draw();
+}
+canvas.addEventListener('pointermove', (e) => {
+    if ((picker.open || section.on) && !drag.size && e.pointerType === 'mouse') point(e);
+});
+canvas.addEventListener('pointerleave', () => point(null));
+canvas.addEventListener('pointerup', (e) => {
+    if (pickTap?.pointerId !== e.pointerId) return;
+    pickTap = null;
+    const hit = (picker.open || section.on) && unitAt(e);
+    if (hit && !(section.on && hit.id === chosen?.id)) picker.select(hit);
+});
 canvas.onpointerdown = (e) => {
     if (free.active) return free.down(e);
     if (!restoreTap) takeControl();
+    pickTap = (picker.open || section.on) && !uiHidden && !drag.size && e.button === 0 ? e : null;
+    point(null);
     canvas.setPointerCapture(e.pointerId);
     drag.set(e.pointerId, e);
 };
@@ -555,30 +913,58 @@ canvas.onpointermove = (e) => {
     const last = drag.get(e.pointerId);
     if (!last) return;
     if (restoreTap) return;
+    if (pickTap && Math.hypot(e.clientX - pickTap.clientX, e.clientY - pickTap.clientY) > 5) pickTap = null;
     takeControl();
     const other = [...drag.values()].find((t) => t !== last);
     if (other) {
         const len = (p) => Math.max(6, Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY));
-        dist = clamp((dist * len(last)) / len(e), focus >= 6 ? 2 : focus === 4 ? 4 : 22, 260);
+        zoom(len(last) / len(e));
+        // Both fingers report in turn, so each carries half of the movement.
+        if (section.on) slidePlan(planStep((last.clientX - e.clientX) / 2, (last.clientY - e.clientY) / 2));
+    } else if (section.on && (e.shiftKey || e.buttons === 2)) {
+        slidePlan(planStep(last.clientX - e.clientX, last.clientY - e.clientY));
     } else if (e.shiftKey || e.buttons === 2) {
-        cy = clamp(cy + (e.clientY - last.clientY) * dist * 0.0006, 1.25, 55);
+        const up = (e.clientY - last.clientY) * dist * 0.0006;
+        cy = clamp(cy + up, 1.25, 55);
+        nudge((pose) => { pose.cy += up; });
         lift = 0;
     } else {
-        az -= (e.clientX - last.clientX) * 0.32;
-        el = clamp(el + (e.clientY - last.clientY) * 0.22, -18, 88);
+        const turn = (e.clientX - last.clientX) * 0.32,
+            tilt = (e.clientY - last.clientY) * 0.22;
+        // Stay above the plan while it is open.
+        const [low, high] = section.on ? [32, 89] : [-18, 88];
+        az -= turn;
+        el = clamp(el + tilt, low, high);
+        nudge((pose) => {
+            pose.az -= turn;
+            pose.el = clamp(pose.el + tilt, low, high);
+        });
     }
     drag.set(e.pointerId, e);
     draw();
 };
+function zoom(by) {
+    const least = section.on ? 6 : focus === unitView ? 12 : focus >= 6 ? 2 : focus === 4 ? 4 : 22;
+    const most = section.on ? 90 : 260; // The whole floor
+    dist = clamp(dist * by, least, most);
+    nudge((pose) => { pose.dist = clamp(pose.dist * by, least, most); });
+}
 canvas.onwheel = (e) => {
     e.preventDefault();
     if (free.active) return free.wheel(e);
     takeControl();
-    dist = clamp(dist * Math.exp(e.deltaY * 0.0011), focus >= 6 ? 2 : focus === 4 ? 4 : 22, 260);
+    const before = dist;
+    zoom(Math.exp(e.deltaY * 0.0011));
+    // Over the plan, hold the spot under the pointer.
+    if (section.on && lens) {
+        const k = 1 - dist / before;
+        slidePlan(planStep((e.clientX - innerWidth / 2 + lens.x) * k, (e.clientY - innerHeight / 2 + lens.y) * k));
+    }
     draw();
 };
 canvas.ondblclick = () => {
-    if (!free.active) view(0);
+    // A second click on the facade still belongs to choosing a unit.
+    if (!free.active && !picker.open && !section.on) view(0);
 };
 window.onkeydown = (e) => {
     if (photoPanel.contains(e.target) && e.target.matches('input')) return;
@@ -587,6 +973,11 @@ window.onkeydown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') takeControl();
     if (e.key === 'ArrowLeft') az -= 8;
     if (e.key === 'ArrowRight') az += 8;
+    if (focus === unitView && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        return picker.step(e.key === 'ArrowUp' ? 1 : -1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') nudge((pose) => { pose.az += e.key === 'ArrowLeft' ? -8 : 8; });
     draw();
 };
 resize();
@@ -596,34 +987,25 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=7');
+        : await loader.loadAsync('./xuesen.glb?v=30');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
         if (m.userData.xuesenGlow)
             lights.push([m, m.emissive.clone(), new T.Color().fromArray(m.userData.xuesenGlow)]);
     });
-    // Ground lies in XY before the -90° rotation. Cut out the surveyed
-    // watercourse so it can sit below street level, including under the bridge.
-    if (gl.scene.userData.creekBank) {
-        const field = new T.Shape(
-            [
-                [-1400, -1400],
-                [-1400, 1400],
-                [1400, 1400],
-                [1400, -1400],
-            ].map(([x, y]) => new T.Vector2(x, y)),
-        );
-        field.holes.push(
-            new T.Path(
-                gl.scene.userData.creekBank.map(([x, y]) => {
-                    const v = plan(x, y, 0);
-                    return new T.Vector2(v.x, -v.z);
-                }),
-            ),
-        );
+    // The shadow receiver follows the lane grade and leaves the creek open.
+    const groundPoints = gl.scene.userData.gradedGround;
+    if (groundPoints) {
+        const vertices = [];
+        for (let i = 0; i < groundPoints.length; i += 3) {
+            const v = plan(groundPoints[i], groundPoints[i + 1], groundPoints[i + 2]);
+            vertices.push(v.x, -v.z, v.y);
+        }
         ground.geometry.dispose();
-        ground.geometry = new T.ShapeGeometry(field);
+        ground.geometry = new T.BufferGeometry();
+        ground.geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+        ground.geometry.computeVertexNormals();
     }
     sc.add(gl.scene);
     exterior = finishExterior(gl.scene, { atmosphere });
@@ -655,11 +1037,20 @@ async function loadModel() {
     free.enable(gl.scene, () => {
         drag.clear();
         takeControl();
+        picker.close();
+        if (trip) moveToUnit(Infinity);
+        // The free camera flies round the whole tower, so the floor closes.
+        if (section.open) {
+            section.on = false;
+            setSection(0, section.floor);
+            showLayoutButtons();
+        }
         // Keep the original lens available when leaving photography in free mode.
         if (!photoPanel.hidden) presetCamera();
     });
     photoToggle.hidden = false;
     uiToggle.hidden = false;
+    document.querySelector('#pick').hidden = false;
     if (embedded) window.frameElement.dispatchEvent(new Event('modelready'));
     window.ready = true;
     requestAnimationFrame(tick);
