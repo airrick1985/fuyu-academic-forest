@@ -1,11 +1,4 @@
+# 所有檔案每次都向伺服器確認是否有新版（沒變回 304，不會重新下載）。
+# 只留一條規則：Cloudflare Pages 會把多條規則的同名標頭用逗號串在一起。
 /*
-  Cache-Control: public, max-age=3600
-
-/sw.js
-  Cache-Control: public, max-age=0
-
-/manifest.json
-  Cache-Control: public, max-age=0
-
-/index.html
-  Cache-Control: public, max-age=0
+  Cache-Control: public, max-age=0, must-revalidate

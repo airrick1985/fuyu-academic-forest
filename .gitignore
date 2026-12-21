@@ -24,3 +24,7 @@ ignore/
 
 # 淨水設備原始資料（不上線）
 assets/water-system/*.pdf
+
+# Python 暫存檔
+__pycache__/
+*.pyc

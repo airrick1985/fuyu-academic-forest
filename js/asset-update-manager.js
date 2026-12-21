@@ -182,7 +182,9 @@ if (typeof window.AssetUpdateManager === 'undefined') {
       // 獲取遠端清單
       const remoteManifest = await this.getRemoteManifest();
 
-      if (!remoteManifest) {
+      // 沒有版本號或資源列表的回應不是有效清單（例如離線時的替代回應），不可拿來比對，
+      // 否則會被判定成「全部資源已刪除」並清掉離線快取
+      if (!remoteManifest || !remoteManifest.version || !remoteManifest.assets) {
         console.log('[AssetUpdateManager] 無法獲取遠端清單，繼續使用本地版本');
         return false;
       }

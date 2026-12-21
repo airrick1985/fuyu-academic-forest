@@ -1,26 +1,15 @@
 /* Service Worker for PWA offline functionality with auto-versioning */
 
-// Version is read from HTML meta tag and cached here
+// 頁面通知的版本號，只用來記錄與回報
 let CACHE_VERSION = '1.0.0';
-let CACHE_NAME = `fuyu-forest-${CACHE_VERSION}`;
+
+// 離線快取名稱固定不變。內容新舊由「網路優先＋每次向伺服器確認」決定，不靠換名稱。
+// 以前名稱跟著版本號走，而 Service Worker 每次重新啟動都會回到預設版本，
+// 收到頁面的版本通知後就把剛存好的快取刪掉，離線時常缺檔。
+const CACHE_NAME = 'fuyu-forest-offline';
 
 // Asset manifest cache name
 const MANIFEST_CACHE_NAME = 'fuyu-asset-manifest-v1';
-
-// 檢測是否在 Electron 環境中運行
-// Service Worker 中 window 未定義，使用 self.location.origin 來判斷
-const IS_ELECTRON = typeof self !== 'undefined' &&
-                   (self.location.origin === 'http://localhost:3456' ||
-                    self.location.origin.includes('localhost'));
-const BASE_PATH = IS_ELECTRON ? '' : '/fuyu-academic-forest';
-
-// 路徑轉換函數
-function resolvePath(path) {
-  if (path.startsWith('/')) {
-    return BASE_PATH + path;
-  }
-  return path;
-}
 
 // Core assets to pre-cache on install
 // Note: HTML files are NOT pre-cached to ensure users always get the latest version
@@ -37,7 +26,7 @@ const CORE_ASSETS = [
   'assets/images/hero-forest.webp',
   'assets/pannellum/pannellum.min.js',
   'assets/pannellum/pannellum.min.css'
-].map(resolvePath);
+];
 
 // Install event - pre-cache core assets
 self.addEventListener('install', event => {
@@ -57,11 +46,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(cacheNames => {
-      console.log(`[SW] Activating with cache version: ${CACHE_VERSION}`);
+      console.log(`[SW] Activating, offline cache: ${CACHE_NAME}`);
       return Promise.all(
         cacheNames.map(cacheName => {
-          // Delete caches that don't match current version, but preserve manifest cache
-          if (!cacheName.includes(CACHE_VERSION) && cacheName !== MANIFEST_CACHE_NAME) {
+          // 只清掉舊版依版本號命名的快取（fuyu-forest-1.0.6 之類），不動同網域其他網站的快取
+          if (cacheName.startsWith('fuyu-forest-') && cacheName !== CACHE_NAME) {
             console.log(`[SW] Deleting old cache: ${cacheName}`);
             return caches.delete(cacheName).then(() => {
               console.log(`[SW] Successfully deleted: ${cacheName}`);
@@ -183,21 +172,10 @@ self.addEventListener('message', event => {
 
   if (event.data && event.data.type === 'CHECK_VERSION') {
     const newVersion = event.data.version;
-    if (newVersion !== CACHE_VERSION) {
+    // 沒帶版本號的訊息不處理，避免把快取切到 fuyu-forest-undefined 並清掉現有快取
+    if (newVersion && newVersion !== CACHE_VERSION) {
       console.log(`[SW] Version update detected: ${CACHE_VERSION} → ${newVersion}`);
-      const oldVersion = CACHE_VERSION;
       CACHE_VERSION = newVersion;
-      CACHE_NAME = `fuyu-forest-${CACHE_VERSION}`;
-
-      // 立即清除舊版本緩存
-      caches.keys().then(cacheNames => {
-        cacheNames.forEach(cacheName => {
-          if (cacheName.includes(`fuyu-forest-${oldVersion}`)) {
-            console.log(`[SW] 🗑️ 清除舊緩存: ${cacheName}`);
-            caches.delete(cacheName);
-          }
-        });
-      });
 
       // Notify client that update is complete
       if (event.ports && event.ports[0]) {
@@ -261,6 +239,22 @@ self.addEventListener('message', event => {
   }
 });
 
+// 向伺服器重新確認檔案是否有更新（條件式請求，沒變就回 304，不會重新下載）。
+// 不這樣做的話，瀏覽器自己的 HTTP 快取會在有效期內直接給舊檔，
+// 「網路優先」就拿不到剛部署的新內容。
+function fetchFresh(request) {
+  if (request.mode !== 'navigate') {
+    return fetch(request, { cache: 'no-cache' });
+  }
+  // 導覽請求（直接開啟網頁）不能改寫參數，改用網址重新發出；轉址交回瀏覽器處理
+  return fetch(request.url, {
+    cache: 'no-cache',
+    credentials: 'include',
+    redirect: 'manual',
+    headers: { Accept: 'text/html,application/xhtml+xml' }
+  }).catch(() => fetch(request));
+}
+
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', event => {
   // Only handle GET requests
@@ -277,28 +271,30 @@ self.addEventListener('fetch', event => {
 
   // Asset manifest - Network First with fallback
   if (url.pathname.endsWith('assets-manifest.json')) {
+    // 清單請求帶有 ?t= 時間戳；快取一律用不含查詢字串的網址當鍵，只保留最新一份
+    const manifestKey = url.origin + url.pathname;
     event.respondWith(
-      fetch(event.request)
+      fetchFresh(event.request)
         .then(response => {
           const clone = response.clone();
           if (response.status === 200) {
             caches.open(MANIFEST_CACHE_NAME).then(cache => {
-              cache.put(event.request, clone);
+              cache.put(manifestKey, clone);
             });
           }
           return response;
         })
         .catch(() => {
           // 嘗試從快取獲取舊的清單
-          return caches.match(event.request, { cacheName: MANIFEST_CACHE_NAME }).then(cached => {
+          return caches.open(MANIFEST_CACHE_NAME).then(cache => cache.match(manifestKey)).then(cached => {
             if (cached) {
               console.log('[SW] 使用快取的資源清單');
               return cached;
             }
+            // 回報失敗，讓前端沿用本地清單。
+            // 不可回傳空清單：前端會當成「有新版本」而通知清除整個離線快取。
             console.warn('[SW] 無法獲取資源清單，且無快取版本');
-            return new Response(JSON.stringify({ assets: {} }), {
-              headers: { 'Content-Type': 'application/json' }
-            });
+            return new Response('', { status: 503, statusText: 'Offline' });
           });
         })
     );
@@ -310,7 +306,7 @@ self.addEventListener('fetch', event => {
       url.pathname.endsWith('.html') ||
       url.pathname === '/') {
     event.respondWith(
-      fetch(event.request)
+      fetchFresh(event.request)
         .then(response => {
           // Clone the response before caching
           const clone = response.clone();
@@ -343,7 +339,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     Promise.race([
       // 嘗試從網絡獲取
-      fetch(event.request).then(response => {
+      fetchFresh(event.request).then(response => {
         if (response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => {

@@ -107,7 +107,7 @@ if (!window._spaRouterInitialized) {
               let src = img.getAttribute('src');
               // 如果是相對路徑，補上完整的 URL（跳過 data URI 和絕對 URL）
               if (src && !src.startsWith('http') && !src.startsWith('/') && !src.startsWith('data:')) {
-                // 保留 GitHub Pages 的站點子目錄，也適用於 Electron 的根目錄。
+                // 保留站點子目錄，網站放在根目錄時也適用。
                 const fullUrl = new URL(src, document.baseURI).href;
                 img.setAttribute('src', fullUrl);
               }

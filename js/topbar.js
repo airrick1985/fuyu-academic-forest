@@ -131,19 +131,12 @@
   const fullscreenBtn = topbar.querySelector('.fullscreen-btn');
   if (fullscreenBtn) {
     fullscreenBtn.addEventListener('click', () => {
-      // 在 Electron 環境中使用 IPC，否則使用瀏覽器 API
-      if (window.electron && window.electron.toggleFullscreen) {
-        window.electron.toggleFullscreen();
-      } else {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(err => {
-            console.warn(`Error attempting to enable fullscreen: ${err.message}`);
-          });
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          }
-        }
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.warn(`Error attempting to enable fullscreen: ${err.message}`);
+        });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
       }
     });
 
@@ -157,16 +150,6 @@
       };
       document.addEventListener('fullscreenchange', window._fullscreenChangeHandler);
     }
-
-    // 在 Electron 環境中監聽 IPC 全屏狀態改變
-    if (window.electron && window.electron.onFullscreenChange) {
-      window.electron.onFullscreenChange((isFullscreen) => {
-        const btn = document.querySelector('.fullscreen-btn');
-        if (btn) {
-          btn.innerHTML = isFullscreen ? exitIcon : enterIcon;
-        }
-      });
-    }
   }
 
   // ===== 全域快捷鍵（ESC 退出全螢幕，Ctrl+Q 關閉應用）=====
@@ -175,10 +158,7 @@
       // ESC 鍵：退出全螢幕
       if (e.key === 'Escape') {
         e.preventDefault();
-        // 在 Electron 環境中使用 IPC，否則使用瀏覽器 API
-        if (window.electron && window.electron.exitFullscreen) {
-          window.electron.exitFullscreen();
-        } else if (document.fullscreenElement && document.exitFullscreen) {
+        if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen();
         }
       }
@@ -186,11 +166,7 @@
       // Ctrl+Q 或 Cmd+Q：關閉應用
       if ((e.ctrlKey || e.metaKey) && (e.key === 'q' || e.key === 'Q')) {
         e.preventDefault();
-        if (window.electron && window.electron.closeApp) {
-          window.electron.closeApp();
-        } else if (typeof window !== 'undefined' && window.close) {
-          window.close();
-        }
+        window.close();
       }
     };
     document.addEventListener('keydown', window._globalKeyboardHandler);
