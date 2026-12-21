@@ -22,7 +22,7 @@ import extract as kit                                      # noqa: E402
 
 here = Path(__file__).resolve().parent
 work = here.parents[2] / 'ignore/xuesen-interior'
-CUT = 1.5
+CUT = 1.7                                                  # Above the sills of the bathroom windows W6 and W8, 1.5 m
 R = lambda v: round(float(v), 4)
 UNITS = ['A1', 'A2', 'A3', 'A5', 'A6', 'A7', 'A8']
 parts = kit.polys_of

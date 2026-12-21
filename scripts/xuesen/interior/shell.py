@@ -120,26 +120,37 @@ core = core.intersection(OUTLINE.buffer(.02))
 print('core', round(core.area, 1), 'm2, lifts', [[round(v, 2) for v in g.bounds] for g in lifts])
 
 # ---- Openings
-high, gaps, doors, sills, tracks = [], [], [], [], []
+gaps, doors, sills, tracks, windows, glazing, heads = [], [], [], [], [], [], []
+TALL = 3.                                                  # The full height of the walls, up to the slab of a 3.2 m storey, less the 6 cm the viewer lifts this model
+BEAM = 2.335                                               # Where the exterior model is cut then: right under its beams, 2.40 m over its own floor
+HEAD = {'entry': 2.3, 'room': 2.3, 'bath': 2.2, 'deck': 2.2}      # B601: FD1, D1, D2, D3
 for n, u in F['units'].items():
     for o in u['openings']:
         r = kit.opening_rect(o, extra=.03, grow=.004)
         if o['kind'] == 'window':
-            if o['sill'] > 1.4:                             # W6 and W8: the wall runs on below the cut
-                high.append(r)
-                continue
             gaps.append((n, 'window', r, o['sill']))
             if o['sill'] <= .2:                             # Sliding doors on to a balcony
                 tracks.append((n, r))
             if o['sill'] > .2:
+                assert o['sill'] < CUT - .1, (n, o['tag'], 'has its sill at the cut and would be a solid wall')
                 sills.append(dict(unit=n, a=o['a'], b=o['b'], n=o['n'], thick=o['thick'], z=o['sill']))
+            # The bathroom windows, and W5 beside them on the service balconies, where the exterior model gives way.
+            # The others are in the facade, with the panes that the exterior model has there.
+            if o['tag'] in ('W5', 'W6', 'W7', 'W8'):
+                windows.append(dict(unit=n, a=o['a'], b=o['b'], n=o['n'], thick=o['thick'], z=o['sill'], tag=o['tag'], group=mine(n)))
+            else:
+                glazing.append(dict(unit=n, a=o['a'], b=o['b'], n=o['n'], group=mine(n), door=o['sill'] <= .2))
+            # Heads at 2.40 m. Frames of the exterior model stand 6 cm lower than this one.
+            own = o['tag'] in ('W5', 'W6', 'W7', 'W8')
+            heads.append(dict(unit=n, a=o['a'], b=o['b'], n=o['n'], thick=o['thick'], own=own, z=2.4 if own else 2.34))
             continue
         kind = {'entry': 'entry', 'balcony': 'deck', 'room': 'room'}.get(o['style'], 'bath')
         doors.append(dict(unit=n, hinge=o[o['hinge']], other=o['b' if o['hinge'] == 'a' else 'a'], swing=o['swing'], thick=o['thick'], kind=kind, sill=ring(r)))
         gaps.append((n, 'door', r, 0))
-print('doors', {k: sum(d['kind'] == k for d in doors) for k in ('entry', 'deck', 'room', 'bath')}, 'low windows', len(sills), 'high', len(high))
+        heads.append(dict(unit=n, a=o['a'], b=o['b'], n=None, thick=o['thick'], own=True, z=HEAD[kind]))
+print('doors', {k: sum(d['kind'] == k for d in doors) for k in ('entry', 'deck', 'room', 'bath')}, 'windows', len(sills), 'with frames', [(w['unit'], w['tag']) for w in windows])
 
-grown = tidy(unary_union([walls, *high]).buffer(SKIN, join_style=2), .001)
+grown = tidy(walls.buffer(SKIN, join_style=2), .001)
 open_gaps = unary_union([g[2] for g in gaps])
 
 # Bathroom finish follows the basin: rectangular in the master bath.
@@ -415,8 +426,7 @@ def boxes(region):
 # The pier ends 16 cm short of the exterior's on that side, so the rest of it stays too.
 PARAPETS = [(11.72, -1.12, 13.31, -.93), (11.36, -1.1, 11.73, -.93)]
 keep = unary_union([box(*g.bounds).buffer(.2, join_style=2) for g in drawn.values() for g in parts(g)] + [box(*b) for b in PARAPETS])
-# On 3F the wall behind the end of A1's parapet shows beside this model's, which starts 2 cm further on.
-hidden = OUTLINE.buffer(-.03, join_style=2).difference(keep).difference(box(-1.4, 6.635, -1.21, 6.70))
+hidden = OUTLINE.buffer(-.03, join_style=2).difference(keep)
 indoors = boxes(hidden)
 # The walls round the service balconies, as build.py has them: face x or y, the way it faces into the balcony, and
 # its span. Their doors and windows are this model's under the cut, so the exterior's go from 13 cm over the deck to
@@ -435,6 +445,17 @@ FACES = [
     ('y', 4.425, 1, 10.3125, 11.9225), ('x', 10.3125, 1, 4.425, 5.125), ('y', 5.125, 1, 9.9125, 10.3125),  # A2
     ('x', 9.9125, 1, 5.125, 6.675), ('y', 6.675, -1, 9.9125, 11.9225),
 ]
+# The bathroom walls run on from there into the light wells: past the end of the parapet, to the corner of the tower. A wall
+# made of pieces from both models changes tone where they meet, and the frames of the exterior's windows would end at the cut.
+WELLS = [('y', 6.675, -1, -3.47, -1.1675, -.9975), ('y', 6.675, -1, 14.41, 12.0925, 11.9225),  # A1, A2: corner, parapet
+         ('x', -7.7875, 1, -13.45, -11.13, -10.96), ('x', -7.7875, 1, 4.45, 2.13, 1.96)]  # A7, A8
+over = []                                                  # Above the parapets only: their ends stay, the window beside them goes
+for axis, p, way, corner, end, start in WELLS:
+    FACES.append((axis, p, way, *sorted((corner, end))))
+    a, b = sorted((end, start))
+    behind_, front_ = sorted((p - .2 * way, p + .02 * way)), sorted((p, p + .13 * way))
+    indoors.append([*behind_, a, b] if axis == 'x' else [a, b, *behind_])
+    over.append([*front_, a, b] if axis == 'x' else [a, b, *front_])
 for axis, p, way, a, b in FACES:
     c0, c1 = sorted((p - .2 * way, p + .13 * way))
     indoors.append([c0, c1, a, b] if axis == 'x' else [a, b, c0, c1])
@@ -461,6 +482,20 @@ indoors1 += [[-13.06, -5.37, 5.29, 5.8], [-12.9, -5.37, 4.47, 5.3], [-7.76, -5.3
              [-6.24, -5.33, -.25, .08], [-5.6, -5.33, -2.6, 4.5], [-7.91, -7.66, 1.9, 4.47],
              [-13.06, -12.86, 4.44, 5.26]]                  # The end of its low wall runs on inside the side of the closet, and its coping shows through
 rows = lambda rs: ''.join('    [' + ', '.join(f'{v:.2f}'.rstrip('0').rstrip('.') for v in r) + '],\n' for r in rs)
+# Windows of the facade. In the exterior model they are glued on to the wall, with a black board behind the panes: nothing to
+# look or shine through. On the open storey this model has them, so there the wall gives way, with all that is on it.
+glazed = []
+for w in glazing:
+    panes, w['out'] = clad.panes(w['a'], w['b'], w['n'], STOREY)
+    w['panes'] = [[p[0], p[1], round(p[2] - .06, 3), round(p[3] - .06, 3)] for p in panes]
+    a, b, n = (np.array(w[k], float) for k in 'abn')
+    d = (b - a) / math.dist(a, b)
+    row = []
+    for more in (.04, -.022):                               # The window with its sill, and the hole behind its frame
+        q = np.array([a - d * more + n * (w['out'] - .08), b + d * more + n * (w['out'] + .11)])
+        row += [q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max()]
+    glazed.append([*row, {'A1': 3, 'A2': 3, 'A3': 3, 'A8': 1}.get(w['unit'], 2), int(w['door'])])
+print('windows of the facade', len(glazed), 'panes', sum(len(w['panes']) for w in glazing))
 (root / 'assets/models/interior-boxes.js').write_text(f"""// Written by scripts/xuesen/interior/shell.py. Plan metres as x0, x1, y0, y1.
 // Indoors as the exterior model has it: one solid block, whose sides and the
 // backs of its piers would stand in the rooms. Balconies are left out.
@@ -469,9 +504,16 @@ export const indoors = [
 // 1F reaches further than the tower above it.
 export const indoors1 = [
 {rows(indoors1)}];
+// Above the parapets of the service balconies: the window over the end of each.
+export const over = [
+{rows(over)}];
 // From 2F: rooms that stand out past that block.
 export const bays = [
 {rows(bays)}];
+// Windows of the facade that the interior model has: the window, the hole in
+// the wall behind it, the lowest floor it is on, and whether it is a door.
+export const glazed = [
+{rows(glazed)}];
 // Extent of the furnished plan laid on the public floor of 1F, in metres.
 export const groundSize = [{gx1 - gx0:g}, {gy1 - gy0:g}];
 """)
@@ -663,11 +705,44 @@ def apart(fs):
 
 
 every = apart(faces + faces2 + faces1)
+
+# ---- The storey with its walls at full height, a model of its own (scene.py, stage `tall`). Up to BEAM the outer walls are
+# still those of the exterior model, and its ivory piers and bronze strips are to the top. The tiled walls have beams there,
+# which stick out and would be cut open, so they go on here, in the finish and shade of the wall below. Then the walls over doors and windows, which the cut never showed.
+def upper(a, b, level, z0, group, tone=None):
+    return [dict(a=p, b=q, f=part, group=group, z0=z0, tone=tone or clad.tone(p, q, level)) for p, q, part, _ in clad.split(a, b, level) if math.dist(p, q) > .001]
+
+
+more = []
+for a, b, level in trims:
+    g = 'ground' if level == 0 else whose(Point((a + b) / 2))
+    more += [f for f in upper(a, b, level, BEAM - .015, 'front8' if g == 'a8' else g) if f['f'] not in ('facade_ivory', 'facade_bronze')]
+for h in heads:
+    a, b = np.array(h['a']), np.array(h['b'])
+    d = (b - a) / math.dist(a, b)
+    for n in (np.array([d[1], -d[0]]), np.array([-d[1], d[0]])):
+        p, q = a + d * SKIN + n * (h['thick'] / 2 + SKIN), b - d * SKIN + n * (h['thick'] / 2 + SKIN)
+        if (q - p)[1] * n[0] - (q - p)[0] * n[1] < 0:        # Seen from the side n
+            p, q = q, p
+        part = finish(Point((a + b) / 2 + n * (h['thick'] / 2 + .08)))
+        out_ = h['n'] is not None and n @ np.array(h['n']) > 0
+        if out_ or part and part[0] == 'facade':
+            more += upper(p, q, STOREY, h['z'] if h['own'] else BEAM - .015, mine(h['unit']), .6 if h['own'] else None)
+        else:
+            more.append(dict(a=p.round(4).tolist(), b=q.round(4).tolist(), f=part[0] if part else 'paint', group=mine(h['unit']), z0=h['z']))
+full = [f for f in apart([f for f in every if f['f'] != 'cap'] + more) if 'z0' in f]
+over_ = {}
+for h in heads:
+    a, b = np.array(h['a']), np.array(h['b'])
+    d = (b - a) / math.dist(a, b)
+    over_.setdefault(mine(h['unit']), []).append(LineString([a - d * .02, b + d * .02]).buffer(h['thick'] / 2 + SKIN, cap_style=2))
+full_caps = {k: rings(tidy(unary_union([g, *over_.get(k, [])]), .001)) for k, g in caps.items()}
+print('full height:', len(full), 'faces over', len(heads), 'openings and', len(trims), 'runs of outer wall, tones', sorted({f.get('tone') for f in full} - {None}))
 out = dict(cut=CUT, caps={k: rings(g) for k, g in caps.items()}, void=rings(void.difference(unary_union([caps2, core.buffer(.05, join_style=2)]))), crosses=crosses, faces=every,
-           floors=floors, rims=rims, terraces=terraces, doors=doors, sills=[dict(w, group=mine(w['unit'])) for w in sills], lifts=lift_floor,
+           floors=floors, rims=rims, terraces=terraces, doors=doors, windows=windows, glazing=glazing, sills=[dict(w, group=mine(w['unit'])) for w in sills], lifts=lift_floor,
            lids={'main': rings(lids.difference(unary_union(list(ZONE.values())))), 'upper': rings(lids.intersection(ZONE['upper'])),
                  'a8': rings(crisp(lids.intersection(ZONE['a8']).difference(FROM2).buffer(-.02, join_style=2).buffer(.02, join_style=2))), 'front8': rings(lids.intersection(ZONE['a8']).intersection(FROM2))},
-           treads=treads, core=rings(core), outline=[list(p) for p in OUTLINE.exterior.coords[:-1]])
+           tall=dict(height=TALL, faces=full, caps=full_caps, heads=HEAD), treads=treads, core=rings(core), outline=[list(p) for p in OUTLINE.exterior.coords[:-1]])
 (work / 'shell.json').write_text(json.dumps(out, ensure_ascii=False))
 
 # ---- Which home each spot belongs to, for dimming the neighbours in the viewer.

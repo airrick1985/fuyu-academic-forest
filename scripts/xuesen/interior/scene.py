@@ -1,6 +1,7 @@
-"""One furnished storey of the tower, cut 1.5 m above the floor.
+"""One furnished storey of the tower, cut 1.7 m above the floor. With `tall`, the same storey with its walls, doors, windows
+and cabinets at full height, as a model and light maps of its own (tall-*).
 
-blender -b -P scene.py -- [preview] [bake] [export]
+blender -b -P scene.py -- [tall] [preview] [bake] [export]
 Plan metres: X south-east, Y north-east, Z up from the finished floor. Reads shell.json from the work folder
 (ignore/xuesen-interior) and writes assets/models/interior/floor.glb. Bake and export go in one run, so that the
 light maps and the model share their second UV set.
@@ -29,7 +30,10 @@ S = json.loads((root / 'ignore/xuesen-interior/shell.json').read_text())
 tex = root / 'assets/models/interior'
 work = root / 'ignore/xuesen-interior/bake'
 work.mkdir(exist_ok=True)
-CUT, t0 = S['cut'], time.time()
+TALL = 'tall' in stages
+CUT, t0 = S['tall']['height'] if TALL else S['cut'], time.time()
+KIND = 'tall-' if TALL else ''                             # Prefix of the files
+reach = lambda head: head if TALL else CUT + .006           # Top of a door or window: its own, or just over the lid of the cut walls
 RES = 4096
 MARGIN = float(next((s[7:] for s in stages if s.startswith('margin=')), .0006))
 
@@ -45,9 +49,9 @@ PARTS = {
     'floor_wood': ('floor', WHITE), 'wood_oak': ('oak', WHITE), 'wood_light': ('plain', '#d9c19a'), 'wood_dark': ('plain', '#6b4e36'),
     'door_wood': ('oak', '#f3ead9'), 'frame': ('plain', '#b09a7d'), 'marble_white': ('marble', WHITE), 'stone_wall': ('marble', '#d9d7d3'),
     'stone_grey': ('marble', '#b9b7b3'), 'tile_bath': ('tile', WHITE), 'tile_deck': ('deck', WHITE), 'lobby': ('stone', '#cfc4b4'),
-    'lift': ('plain', '#8d8984'), 'threshold': ('plain', '#8f8b84'), 'paint': ('plain', '#efe9df'), 'bath_s': ('stone', '#f6f5f2'),
+    'lift': ('plain', '#8d8984'), 'threshold': ('plain', '#8f8b84'), 'paint': ('plain', '#efe9df'), 'bath_s': ('pale', WHITE),
     'bath_m': ('tile', WHITE), 'reveal': ('plain', '#efe9df'), 'lobby_wall': ('stone', '#ddd3c4'), 'ledge': ('plain', '#f4f1ea'),
-    'entry': ('plain', '#5b4335'), 'fire': ('plain', '#8a7a69'), 'deck_door': ('plain', '#4b4e52'), 'cap': ('cap', '#2b2e31'), 'lid': ('cap', '#585c60'),
+    'entry': ('plain', '#5b4335'), 'fire': ('plain', '#8a7a69'), 'deck_door': ('plain', '#4b4e52'), 'sash': ('plain', '#3b3c3f'), 'cap': ('cap', '#2b2e31'), 'lid': ('cap', '#585c60'),
     'void': ('cap', '#6f757a'), 'void_line': ('cap', '#a9afb3'), 'rail': ('plain', '#b9bdc0'), 'glass': ('glass', '#dcebec'),
     'fabric_sofa': ('plain', '#e2d9ca'), 'fabric_pillow': ('plain', '#f2ece1'), 'fabric_accent': ('plain', '#a8896a'), 'fabric_bed': ('plain', '#f6f3ed'),
     'fabric_duvet': ('plain', '#f1ece2'), 'fabric_headboard': ('plain', '#b08a5f'), 'fabric_chair': ('plain', '#a9a6a0'), 'fabric_grey': ('plain', '#8d9093'),
@@ -66,15 +70,16 @@ PARTS = {
     # Walls that face a balcony or the street, in the finish of the exterior model beside them (shell.py, exterior.py).
     # Colours and tile maps are those of scripts/xuesen/build.py: 6 x 24 cm graphite tile, ivory tile on the piers.
     'facade': ('brick', '#44474f'), 'facade_ivory': ('flute', '#dbd9d7'), 'facade_stone': ('stone', '#fffdfa'), 'facade_marble': ('marble', '#c6c6c5'),
-    'facade_dark': ('plain', '#29292c'), 'facade_bronze': ('plain', '#a3855f'),
+    'facade_dark': ('plain', '#29292c'), 'facade_bronze': ('plain', '#a3855f'), 'fin': ('bronze', '#a3855f'),
 }
-TEXTURES = {'asset': ('asset', 1, 1), 'floor': ('floor', 1.7, 1.7), 'oak': ('oak', 1.3, 1.3), 'marble': ('marble', 1.5, 1.5), 'tile': ('tile', 1.2, .6), 'stone': ('stone', 1.2, 1.2), 'deck': ('deck', 1.2, 1.2),
+TEXTURES = {'asset': ('asset', 1, 1), 'floor': ('floor', 1.7, 1.7), 'oak': ('oak', 1.3, 1.3), 'marble': ('marble', 1.5, 1.5), 'tile': ('tile', 1.2, 1.2), 'pale': ('pale', 1.2, 1.2), 'stone': ('stone', 1.2, 1.2), 'deck': ('deck', 1.2, 1.2),
             'brick': ('brick', 1.92, 1.92), 'flute': ('flute', 1.92, 1.92)}
 # 1F: the furnished plan of the sales drawings, once over the whole public floor (textures.py).
 GROUND = next(f for f in S['floors'] if f['mat'] == 'ground')
 TEXTURES['ground'] = ('ground', *GROUND['size'])
 PARTS['ground'] = ('ground', '#ffffff')
-CLASSES = ('asset', 'floor', 'oak', 'marble', 'tile', 'stone', 'deck', 'brick', 'flute', 'ground', 'plain', 'glow', 'cap', 'glass')
+CLASSES = ('asset', 'floor', 'oak', 'marble', 'tile', 'pale', 'stone', 'deck', 'brick', 'flute', 'ground', 'plain', 'glow', 'cap', 'glass', 'bronze')
+SHARED = ('brick', 'flute', 'bronze')                      # Drawn with materials of the exterior model, which want its shading as their colour
 
 
 def linear(h):
@@ -131,7 +136,8 @@ def add(B, name, group, uv=None):
         return None
     parts = list(B.parts)
     me = B.mesh(name, uv_world=uv)
-    cls = [PARTS[p] for p in parts]
+    cls = [PARTS[p.split('#')[0]] for p in parts]           # `facade#0.72`: shaded like that
+    tone = [float((p.split('#') + [.6])[1]) for p in parts]
     idx = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get('material_index', idx)
     tot = np.empty(len(me.polygons), np.int32)
@@ -143,6 +149,7 @@ def add(B, name, group, uv=None):
     table = np.array([[*linear(h), 1] for _, h in cls], np.float32)
     layer = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
     layer.data.foreach_set('color', table[np.repeat(idx, tot)].ravel())
+    me.attributes.new('tone', 'FLOAT', 'FACE').data.foreach_set('value', np.array(tone, np.float32)[idx])
     ob = bpy.data.objects.new(name, me)
     scene.collection.objects.link(ob)
     groups.setdefault(group, []).append(ob)
@@ -187,6 +194,25 @@ def from_corner(ob, polys, start=None):
             uv[i].uv -= Vector(start or lo)
 
 
+BATHS = [(np.min(r['outer'], 0) + .072, np.max(r['outer'], 0) - .072) for f in S['floors'] if f['mat'] == 'tile_bath' for r in f['polys']]      # Between the faces of the walls
+
+
+def from_bath(ob):
+    """Start the 30 x 60 tiles of each bathroom in its corner, on the floor and up the walls, so that the joints meet."""
+    uv = ob.data.uv_layers['UVMap'].data
+    for p in ob.data.polygons:
+        if ob.data.materials[p.material_index].name not in ('tile', 'pale'):
+            continue
+        at = np.array((p.center + p.normal * .05)[:2])
+        away = [np.maximum(np.maximum(a - at, at - b), 0).max() for a, b in BATHS]
+        if min(away) > .4:
+            continue
+        (x, y), n = BATHS[int(np.argmin(away))][0], [abs(v) for v in p.normal]
+        ax = max(range(3), key=lambda i: n[i])
+        for i in p.loop_indices:
+            uv[i].uv -= Vector((x, y) if ax == 2 else (y, 0) if ax == 0 else (x, 0))
+
+
 # ---- Shell
 spin = Matrix.Rotation(math.radians(90), 4, 'Z')
 mine = lambda n: 'a8' if n == 'A8' else 'upper' if n in ('A1', 'A2', 'A3') else 'main'
@@ -197,6 +223,8 @@ for k, f in enumerate(S['floors']):
     ob = add(B, f'floor{k}', f['group'], spin if f['rot'] else None)
     if ob and f['mat'] == 'tile_deck':
         from_corner(ob, f['polys'], f.get('start'))
+    if f['mat'] == 'tile_bath':
+        from_bath(ob)
     if f['mat'] == 'ground':
         from_corner(ob, f['polys'], f['origin'])
 for k, f in enumerate(S['terraces']):
@@ -209,7 +237,7 @@ for lift in S['lifts']:
     for r in lift:
         flat(B, 'lift', r, 0)
 add(B, 'lifts', 'main')
-for g, caps in S['caps'].items():
+for g, caps in (S['tall'] if TALL else S)['caps'].items():
     B = Builder()
     for r in caps:
         flat(B, 'cap', r, CUT)
@@ -228,7 +256,13 @@ add(B, 'void', 'void2')
 name_of = {'lobby': 'lobby_wall', 'lift': 'lift'}
 walls = {}
 for f in S['faces']:
+    if TALL and f['f'] == 'cap':                            # The band under the lids. The walls go on instead
+        continue
     wall(walls.setdefault(f['group'], Builder()), name_of.get(f['f'], f['f']), f['a'], f['b'], f.get('z0', 0), f.get('z', CUT))
+for f in S['tall']['faces'] if TALL else ():
+    part = {'facade_bronze': 'fin'}.get(f['f'], f['f'])
+    part = f'{part}#{f["tone"]}' if f.get('tone') and PARTS[part][0] in SHARED else name_of.get(part, part)
+    wall(walls.setdefault(f['group'], Builder()), part, f['a'], f['b'], f['z0'], CUT)
 for w in S['sills']:
     B = walls.setdefault(w['group'], Builder())
     a, b, n = Vector(w['a']), Vector(w['b']), Vector(w['n'])
@@ -246,27 +280,102 @@ for w in S['sills']:
 for x0, y0, x1, y1 in S['rims']:                           # Low walls round A8's terrace on 1F. Heights of build.py, less the 6 cm the viewer lifts this model
     box(walls['ground'], 'facade', x0, x1, y0, y1, -.01, 1.14)
 for g, B in walls.items():
-    add(B, f'walls_{g}', g)
+    from_bath(add(B, f'walls_{g}', g))
 
 
 def balcony_door(B, width, t):
     """D3 of the B601 schedule (三合一鋁門, 90 x 220 cm), open 90 degrees: two lights of glass behind 2 cm bars at
     12 cm centres, 6 cm stiles and a knob on the middle rail."""
-    part, top = 'deck_door', CUT + .006
+    part, top = 'deck_door', reach(2.2)
     for x in (0, width - .05):
         box(B, part, x, x + .05, -t / 2, t / 2, 0, top)
     box(B, part, .05, width - .05, -t / 2, t / 2, 0, .10)
     leaf, y = width - .10, t / 2 - .02
+    if TALL:                                               # Head of the frame, and of the leaf under it
+        box(B, part, .05, width - .05, -t / 2, t / 2, top - .05, top)
+        top -= .06
+        box(B, part, .05, .09, y + .06, y + leaf - .06, top - .06, top)
     for a in (0, leaf - .06):
         box(B, part, .05, .09, y + a, y + a + .06, .11, top)
     for z, h in ((.11, .06), (.98, .07)):
         box(B, part, .05, .09, y + .06, y + leaf - .06, z, z + h)
-    for z in [.27 + .12 * k for k in range(6)] + [1.14 + .12 * k for k in range(3)]:
+    for z in [.27 + .12 * k for k in range(6)] + [1.14 + .12 * k for k in range(int((min(CUT, top - .06) - 1.18) / .12) + 1)]:
         box(B, part, .057, .083, y + .06, y + leaf - .06, z, z + .02)
-    for a, b in ((.17, .98), (1.05, CUT - .004)):
+    for a, b in ((.17, .98), (1.05, min(CUT - .004, top - (.06 if TALL else 0)))):
         box(B, 'glass', .0675, .0725, y + .06, y + leaf - .06, a, b)
     rod(B, 'chrome', (.005, y + leaf - .11, 1.015), (.135, y + leaf - .11, 1.015), .025, seg=12)
 
+
+def window(B, tag, width, t, top):
+    """B601 schedule, seen from outside, y pointing out: W5 90 x 115 and W6 80 x 90, two sliding sashes. W7 80 x 155, the same
+    over a fixed light of 45 cm. W8 60 x 90, one casement. Aluminium, 10 cm deep, 3 cm behind the face of the wall (plans).
+    Drawn from its sill up to `top`: the cut, or its head at full height."""
+    part, y1, z = 'deck_door', t / 2 - .03, 0
+    y0 = y1 - .10
+    if TALL:
+        box(B, part, .037, width - .037, y0, y1, top - .035, top)
+        top -= .035
+
+    def light(a, b, c, e, low, stile, rail):                # Stiles, bottom rail and glass between a and b, c to e deep
+        for x in (a, b - stile):
+            box(B, part, x, x + stile, c, e, low, top)
+        box(B, part, a + stile, b - stile, c, e, low, low + rail)
+        if TALL:
+            box(B, part, a + stile, b - stile, c, e, top - rail, top)
+        box(B, 'glass', a + stile, b - stile, (c + e) / 2 - .004, (c + e) / 2 + .004, low + rail, top - .008)
+    for x in (-.003, width - .037):
+        box(B, part, x, x + .04, y0, y1, 0, top + (.035 if TALL else 0))
+    box(B, part, .037, width - .037, y0, y1, 0, .035)
+    if tag == 'W7':
+        z = .45
+        box(B, 'glass', .037, width - .037, (y0 + y1) / 2 - .004, (y0 + y1) / 2 + .004, .035, z - .02)
+        box(B, part, .037, width - .037, y0, y1, z - .02, z + .025)
+    if tag == 'W8':
+        light(.037, width - .037, y1 - .055, y1 - .015, .035, .045, .045)
+    else:
+        for a, b, c in ((.037, width / 2 + .02, y1 - .045), (width / 2 - .02, width - .037, y0 + .015)):
+            light(a, b, c, c + .03, z + (.025 if z else .035), .04, .045)
+
+
+for k, d in enumerate(S['windows']):
+    a, b, n = Vector(d['a']), Vector(d['b']), Vector(d['n'])
+    along, B, low = (b - a).normalized(), Builder(), d['z']
+    window(B, d['tag'], (b - a).length, d['thick'], reach(2.4) - low)
+    M = Matrix(((along.x, n.x, 0, a.x), (along.y, n.y, 0, a.y), (0, 0, 1, low), (0, 0, 0, 1)))
+    B.transform(M, flip=M.determinant() < 0)
+    add(B, f'window{k}', d['group'])
+
+def facade_window(B, width, panes, out):
+    """A window of the facade as the exterior model has it (build.py, glazing), but open behind the panes: frame, projecting
+    sill, the bars between the panes, and the glass. y points out, from the middle of the wall."""
+    part, y = 'sash', out - .027                            # The face of the wall outside
+    low, high = min(p[2] for p in panes) - .052, max(p[3] for p in panes) + .052
+    top = min(high, CUT)
+    box(B, part, -.02, width + .02, y - .06, y + .105, low - .04, low + .036)
+    if high <= CUT:
+        box(B, part, 0, width, y - .06, y + .085, high - .038, high)
+    for x in (0, width - .043):
+        box(B, part, x, x + .043, y - .06, y + .081, low + .036, min(top, high - .038))
+    xs = sorted({.043, width - .043, *(v for p in panes for v in p[:2])})
+    zs = sorted({low + .036, *(v for p in panes for v in p[2:]), high - .038})
+    for x0, x1 in zip(xs, xs[1:]):                          # What no pane covers is a bar
+        for z0, z1 in zip(zs, zs[1:]):
+            x, z = (x0 + x1) / 2, (z0 + z1) / 2
+            if z0 < CUT and x1 - x0 > .001 and not any(p[0] < x < p[1] and p[2] < z < p[3] for p in panes):
+                box(B, part, x0, x1, y - .015, y + .031, z0, min(z1, CUT))
+    for x0, x1, z0, z1 in panes:
+        if z0 < CUT:
+            h = min(z1, CUT - .004)
+            quad(B, 'glass', [(x0, y + .008, z0), (x1, y + .008, z0), (x1, y + .008, h), (x0, y + .008, h)])
+
+
+for k, d in enumerate(S['glazing']):
+    a, b, n = Vector(d['a']), Vector(d['b']), Vector(d['n'])
+    along, B = (b - a).normalized(), Builder()
+    facade_window(B, (b - a).length, d['panes'], d['out'])
+    M = Matrix(((along.x, n.x, 0, a.x), (along.y, n.y, 0, a.y), (0, 0, 1, 0), (0, 0, 0, 1)))
+    B.transform(M, flip=M.determinant() < 0)
+    add(B, f'window_out{k}', d['group'])
 
 for k, d in enumerate(S['doors']):
     h, o, s = Vector(d['hinge']), Vector(d['other']), Vector(d['swing'])
@@ -278,16 +387,19 @@ for k, d in enumerate(S['doors']):
     if d['kind'] == 'deck':
         balcony_door(B, width, t)
     for x in (0, width - .035) if d['kind'] != 'deck' else ():
-        box(B, trim, x, x + .035, -t / 2, t / 2, 0, CUT + .006)
+        box(B, trim, x, x + .035, -t / 2, t / 2, 0, reach(S['tall']['heads'][d['kind']]))
+    top = reach(S['tall']['heads'][d['kind']] - .04)        # Of the leaf
+    if TALL and d['kind'] != 'deck':
+        box(B, trim, .035, width - .035, -t / 2, t / 2, top + .005, top + .04)
     if d['kind'] == 'deck':
         pass
     elif d['kind'] == 'bath' or d.get('shut'):             # Shut, so the leaf does not stand in front of the basin, wardrobe or television
         y0, y1 = t / 2 - .055, t / 2 - .015
-        box(B, part, .035, width - .035, y0, y1, .01, CUT + .006)
+        box(B, part, .035, width - .035, y0, y1, .01, top)
         for a, b in ((y1, y1 + .045), (y0 - .045, y0)):
             box(B, 'chrome', width - .17, width - .08, a, b, .98, 1.0)
     else:
-        box(B, part, .035, .075, t / 2 - .02, t / 2 - .02 + width - .08, .01, CUT + .006)      # Leaf, open 90 degrees
+        box(B, part, .035, .075, t / 2 - .02, t / 2 - .02 + width - .08, .01, top)              # Leaf, open 90 degrees
         for side in (.005, .105):
             box(B, 'chrome', min(side, .075), max(side, .035), t / 2 + width - .19, t / 2 + width - .165, .98, 1.0)
     M = Matrix(((along.x, s.x, 0, h.x), (along.y, s.y, 0, h.y), (0, 0, 1, 0), (0, 0, 0, 1)))
@@ -297,13 +409,13 @@ for k, d in enumerate(S['doors']):
 for k, g in enumerate(S['glass']):
     x0, y0, x1, y1 = g['r']
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    B = Builder()
+    B, top = Builder(), min(CUT, 2.)                       # Shower screens are 2 m high
     if x1 - x0 > y1 - y0:
-        box(B, 'glass', x0, x1, cy - .006, cy + .006, .02, CUT - .02)
-        box(B, 'rail', x0, x1, cy - .012, cy + .012, CUT - .02, CUT)
+        box(B, 'glass', x0, x1, cy - .006, cy + .006, .02, top - .02)
+        box(B, 'rail', x0, x1, cy - .012, cy + .012, top - .02, top)
     else:
-        box(B, 'glass', cx - .006, cx + .006, y0, y1, .02, CUT - .02)
-        box(B, 'rail', cx - .012, cx + .012, y0, y1, CUT - .02, CUT)
+        box(B, 'glass', cx - .006, cx + .006, y0, y1, .02, top - .02)
+        box(B, 'rail', cx - .012, cx + .012, y0, y1, top - .02, top)
     add(B, f'glass{k}', g['group'])
 
 # ---- Lifts and stairs
@@ -328,7 +440,7 @@ add(B, 'core', 'main')
 lamps = []
 for i, it in enumerate(S['furniture']):
     B = Builder()
-    o = dict(it['opts'], H=CUT)
+    o = dict(it['opts'], H=min(CUT, 2.4), full=TALL)
     models.MODELS[it['kind']](B, it['w'], it['d'], o)
     fx, fy = it['front']
     M = Matrix.Translation((it['x'], it['y'], .001)) @ Matrix.Rotation(math.atan2(fy, fx) + math.pi / 2, 4, 'Z')
@@ -434,8 +546,10 @@ B = Builder()
 for r in storey:
     for q in [r['outer'], *r['holes']]:
         for a, b in zip(q, q[1:] + q[:1]):
-            quad(B, 'paint', [(*a, CUT), (*b, CUT), (*b, 2.75), (*a, 2.75)])
-quad(B, 'paint', [(-17, -17, 2.75), (17, -17, 2.75), (17, 17, 2.75), (-17, 17, 2.75)])
+            if CUT < 2.75:
+                quad(B, 'paint', [(*a, CUT), (*b, CUT), (*b, 2.75), (*a, 2.75)])
+lid = max(2.75, CUT + .01)
+quad(B, 'paint', [(-17, -17, lid), (17, -17, lid), (17, 17, lid), (-17, 17, lid)])
 shade = add(B, 'shade', 'shade')
 lights = []
 
@@ -452,14 +566,18 @@ def lamp(p, watts, size):
 rooms = [(np.array(r['outer']), f['mat']) for f in S['floors'] if f['mat'] in ('wood', 'tile_bath', 'lobby') and f['group'] != 'void2' for r in f['polys']]
 for ring, mat in rooms:
     lo, hi = ring.min(0), ring.max(0)
-    step = .9 if mat == 'tile_bath' else 1.5
+    step = .1 if mat == 'tile_bath' else 1.5
     X, Y = np.meshgrid(np.arange(lo[0] + step / 2, hi[0], step), np.arange(lo[1] + step / 2, hi[1], step))
     P = np.stack([X.ravel(), Y.ravel()], 1)
     ok = within(P, ring)
     for k in range(8):
         ok &= ~in_wall(P + .42 * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)]))
-    for x, y in P[ok]:
-        lamp((x, y, 2.55), 15 if mat == 'tile_bath' else 24, .12)
+    P = P[ok]
+    if mat == 'tile_bath':                                 # One each, clear of the walls and as near the middle as they allow
+        P = P[np.argsort(np.linalg.norm(P - (lo + hi) / 2, axis=1))[:1]]
+        assert len(P), ('no lamp in the bathroom at', (lo + hi) / 2)
+    for x, y in P:
+        lamp((x, y, 2.55), 32 if mat == 'tile_bath' else 24, .12)
 for p in lamps:
     lamp(p, 9, .07)
 log('lamps', len(lights))
@@ -575,18 +693,20 @@ if stages & {'bake', 'export', 'uvplot'}:
         json.dump(tri, open(work / 'uv.json', 'w'))
     log(f'packed, floors get {math.sqrt(used / area) * RES:.0f} px/m')
 
-if 'check' in stages:                                      # For coplanar.py: every triangle with its finish
-    T, names, colours, where = [], [], [], []
+if 'check' in stages:                                      # For coplanar.py and relight.py: every triangle with its finish and its place in the light map
+    T, L, names, colours, where = [], [], [], [], []
     for ob in baked:
         me = ob.data
         me.calc_loop_triangles()
         V, C = np.array([ob.matrix_world @ v.co for v in me.vertices]), me.color_attributes['Color'].data
+        at = me.uv_layers['LM'].data if 'LM' in me.uv_layers else None
         for t in me.loop_triangles:
             T.append(V[list(t.vertices)])
+            L.append([tuple(at[i].uv) for i in t.loops] if at else [(0, 0)] * 3)
             names.append(me.materials[t.material_index].name)
             colours.append(tuple(C[t.loops[0]].color)[:3])
             where.append(ob.name)
-    np.savez(work / 'triangles.npz', T=np.array(T, np.float32), finish=names, colour=np.array(colours, np.float32), group=where)
+    np.savez(work / f'{KIND}triangles.npz', T=np.array(T, np.float32), lm=np.array(L, np.float32), finish=names, colour=np.array(colours, np.float32), group=where)
     log('triangles', len(T))
 
 if 'bake' in stages:
@@ -623,7 +743,7 @@ if 'bake' in stages:
                 parts[g].hide_render = False
         a = np.empty(RES * RES * 4, np.float32)
         img.pixels.foreach_get(a)
-        np.save(work / f'{tag}.npy', a.reshape(RES, RES, 4)[::-1, :, :3].astype(np.float16))
+        np.save(work / f'{KIND}{tag}.npy', a.reshape(RES, RES, 4)[::-1, :, :3].astype(np.float16))
         log('baked', tag, spp)
 
 if 'export' in stages:
@@ -638,12 +758,24 @@ if 'export' in stages:
         for i in reversed(range(len(me.materials))):
             if i not in used:
                 me.materials.pop(index=i)
+    for ob in baked if TALL else ():                       # The exterior's materials take their shading from here (interior.js, tiledWall)
+        me = ob.data
+        shared = np.array([m.name in SHARED for m in me.materials])
+        mi, tot, tone = (np.empty(len(me.polygons), t) for t in (np.int32, np.int32, np.float32))
+        me.polygons.foreach_get('material_index', mi)
+        me.polygons.foreach_get('loop_total', tot)
+        me.attributes['tone'].data.foreach_get('value', tone)
+        c = np.empty(len(me.loops) * 4, np.float32)
+        me.color_attributes['Color'].data.foreach_get('color', c)
+        c, on = c.reshape(-1, 4), np.repeat(shared[mi], tot)
+        c[on, :3] = np.repeat(tone, tot)[on, None]
+        me.color_attributes['Color'].data.foreach_set('color', c.ravel())
     for c in CLASSES:                                      # Textures travel separately
         nt = material(c).node_tree
         for n in list(nt.nodes):
             if n.type == 'TEX_IMAGE':
                 nt.nodes.remove(n)
-    path = tex / 'floor.glb'
+    path = tex / f'{KIND}floor.glb'
     bpy.ops.export_scene.gltf(
         filepath=str(path), export_format='GLB', use_selection=True, export_normals=False, export_texcoords=True, export_yup=True,
         export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_materials='EXPORT', export_image_format='NONE',

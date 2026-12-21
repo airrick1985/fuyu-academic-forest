@@ -1,7 +1,7 @@
 {
-  "version": "1.0.173",
-  "timestamp": 1797850085394,
-  "generatedAt": "2026-12-21T10:48:05.394Z",
+  "version": "1.0.177",
+  "timestamp": 1797865887318,
+  "generatedAt": "2026-12-21T15:11:27.318Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "0e0aa45fb587",
-      "size": 38961,
-      "mtime": 1797838775110.8691
+      "hash": "27e235c6c282",
+      "size": 39751,
+      "mtime": 1797860052120.855
     },
     "assets/models/free-camera.js": {
       "hash": "429e62642516",
@@ -1231,87 +1231,117 @@
     "assets/models/interior/brick.webp": {
       "hash": "743e37571804",
       "size": 36954,
-      "mtime": 1797838569399.4368
+      "mtime": 1797857969547.553
     },
     "assets/models/interior/day-s.webp": {
-      "hash": "39c79d832c8f",
-      "size": 508306,
-      "mtime": 1797850060395.8057
+      "hash": "6d15be214e7b",
+      "size": 504644,
+      "mtime": 1797859895115.0776
     },
     "assets/models/interior/day.webp": {
-      "hash": "1d90a8e47f92",
-      "size": 1090454,
-      "mtime": 1797850058437.0483
+      "hash": "a0de5fa72f0d",
+      "size": 1091198,
+      "mtime": 1797859894755.3083
     },
     "assets/models/interior/deck.webp": {
       "hash": "da7faf94b44e",
       "size": 23364,
-      "mtime": 1797838569341.6162
+      "mtime": 1797857969502.0786
     },
     "assets/models/interior/floor.glb": {
-      "hash": "12557b3bf39e",
-      "size": 1733008,
-      "mtime": 1797850017202.9678
+      "hash": "a31ab97ad50e",
+      "size": 1787904,
+      "mtime": 1797859735370.98
     },
     "assets/models/interior/floor.webp": {
       "hash": "61d2080e39dc",
       "size": 133218,
-      "mtime": 1797838568840.2908
+      "mtime": 1797857968898.009
     },
     "assets/models/interior/flute.webp": {
       "hash": "9af583bf9e7b",
       "size": 4320,
-      "mtime": 1797838569419.595
+      "mtime": 1797857969563.593
     },
     "assets/models/interior/ground.webp": {
       "hash": "4ec28858ae50",
       "size": 140566,
-      "mtime": 1797838569788.4915
+      "mtime": 1797857969931.3762
     },
     "assets/models/interior/marble.webp": {
       "hash": "5b0dd1ce7ac5",
       "size": 36374,
-      "mtime": 1797838569083.7593
+      "mtime": 1797857969125.725
     },
     "assets/models/interior/mask.webp": {
-      "hash": "319cc2775041",
-      "size": 720,
-      "mtime": 1797850078151.8188
+      "hash": "233414007b30",
+      "size": 728,
+      "mtime": 1797856291231.0796
     },
     "assets/models/interior/night-s.webp": {
-      "hash": "0d016462a97d",
-      "size": 637162,
-      "mtime": 1797850078121.8079
+      "hash": "b651b6fe4d62",
+      "size": 603090,
+      "mtime": 1797859899685.1343
     },
     "assets/models/interior/night.webp": {
-      "hash": "ccedf9357754",
-      "size": 1484886,
-      "mtime": 1797850077026.0337
+      "hash": "a474972e2f9b",
+      "size": 1344190,
+      "mtime": 1797859899107.6348
     },
     "assets/models/interior/oak.webp": {
       "hash": "d9524d03af1f",
       "size": 36664,
-      "mtime": 1797838568934.8442
+      "mtime": 1797857968987.4368
+    },
+    "assets/models/interior/pale.webp": {
+      "hash": "2f336ec60aab",
+      "size": 20284,
+      "mtime": 1797857969367.6733
     },
     "assets/models/interior/stone.webp": {
       "hash": "b0ff4e2a64ad",
       "size": 2596,
-      "mtime": 1797838569207.1968
+      "mtime": 1797857969398.9194
+    },
+    "assets/models/interior/tall-day-s.webp": {
+      "hash": "642e6e9ad07c",
+      "size": 438294,
+      "mtime": 1797859870719.2954
+    },
+    "assets/models/interior/tall-day.webp": {
+      "hash": "3157a0e9e576",
+      "size": 958580,
+      "mtime": 1797859870207.379
+    },
+    "assets/models/interior/tall-floor.glb": {
+      "hash": "45e729f23237",
+      "size": 1696740,
+      "mtime": 1797859735936.8032
+    },
+    "assets/models/interior/tall-night-s.webp": {
+      "hash": "c600573c65c9",
+      "size": 535740,
+      "mtime": 1797859873492.6028
+    },
+    "assets/models/interior/tall-night.webp": {
+      "hash": "121968245a4b",
+      "size": 1173774,
+      "mtime": 1797859873145.0654
     },
     "assets/models/interior/tile.webp": {
-      "hash": "5a86172d9594",
-      "size": 41806,
-      "mtime": 1797838569173.9153
+      "hash": "6f52ed414bcf",
+      "size": 69922,
+      "mtime": 1797857969283.034
     },
     "assets/models/interior-boxes.js": {
-      "hash": "f487ba1fae86",
-      "size": 3709,
-      "mtime": 1797848897997.1973
+      "hash": "48797b524175",
+      "size": 6016,
+      "mtime": 1797859720500.2756
     },
     "assets/models/interior.js": {
-      "hash": "a73a29c2682c",
-      "size": 23337,
-      "mtime": 1797850084249.8513
+      "hash": "d74d18aac52f",
+      "size": 33081,
+      "mtime": 1797859719061.5662
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1344,19 +1374,19 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "9db131228846",
-      "size": 25961,
-      "mtime": 1797850084253.1792
+      "hash": "74c8f9d77676",
+      "size": 27050,
+      "mtime": 1797859719062.2773
     },
     "assets/models/viewer.js": {
-      "hash": "4d90f93e4890",
-      "size": 45242,
-      "mtime": 1797850084251.9734
+      "hash": "b5f78a6af125",
+      "size": 47566,
+      "mtime": 1797859719062.0312
     },
     "assets/models/xuesen.glb": {
-      "hash": "6ac2fcd22702",
-      "size": 10297296,
-      "mtime": 1797838453163.2688
+      "hash": "b2a145e37682",
+      "size": 10303852,
+      "mtime": 1797852015050.0618
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1564,14 +1594,14 @@
       "mtime": 1784966939509.4324
     },
     "js/exterior-materials.js": {
-      "hash": "0c92577b351e",
+      "hash": "dcf5fbf083de",
       "size": 19592,
-      "mtime": 1797838717981.1663
+      "mtime": 1797858545281.4768
     },
     "js/exterior-night.js": {
-      "hash": "78d4646c7d19",
-      "size": 11704,
-      "mtime": 1797838266813.1704
+      "hash": "940ecb2453a0",
+      "size": 12398,
+      "mtime": 1797858576218.3499
     },
     "js/fireflies.js": {
       "hash": "6f5ec9c2391b",
@@ -1579,9 +1609,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "96d1d5f7b5d8",
+      "hash": "1377ead2e258",
       "size": 68583,
-      "mtime": 1797838717983.518
+      "mtime": 1797858545281.8923
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",

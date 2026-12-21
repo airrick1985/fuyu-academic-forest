@@ -1,4 +1,7 @@
-"""Work folder bake/*.npy and mask.png -> assets/models/interior/{day,night}{,-s}.webp and mask.webp. Values are stored as a square root."""
+"""Work folder bake/*.npy and mask.png -> assets/models/interior/{day,night}{,-s}.webp and mask.webp. Values are stored as a square root.
+
+python post.py [tall]      # tall: the light maps of the storey at full height, tall-*
+"""
 import sys
 from pathlib import Path
 
@@ -33,7 +36,7 @@ def fill(a):
     return a[i[0], i[1]]
 
 
-for tag, top in (('day', .985), ('night', .93)):
+for tag, top in (('tall-day', .985), ('tall-night', .93)) if 'tall' in sys.argv else (('day', .985), ('night', .93)):
     a = np.load(work / f'bake/{tag}.npy').astype(np.float32)
     empty = a.max(-1) <= 1e-6
     a = denoise(fill(a)).mean(-1)                           # The bake leaves no margin: spread each island into the gaps first

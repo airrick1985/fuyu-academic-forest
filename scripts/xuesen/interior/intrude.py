@@ -50,7 +50,7 @@ def load(path):
             yield j['materials'][p['material']]['name'], node.get('name'), t[f]
 
 
-def standing(jobs, rect, z, margin=.25, low=.12, high=1.5):
+def standing(jobs, rect, z, margin=.25, low=.12, high=1.7):
     x0, y0, x1, y1 = rect
     rows = {}
     for mat, _, tri in jobs:

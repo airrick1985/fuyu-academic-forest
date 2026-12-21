@@ -415,6 +415,7 @@ E.row(8, 12.57, 14.39, [], 0, 1)
 # The lobby wall has no window on 2F. Its draws keep the lit windows in place.
 glaze.random(), [glaze.uniform(0.72, 1) for _ in range(3)]
 E.row(8, 12.57, 14.39, [(9.5, 10.5)], 1)
+E.row(6.67, 7.45, 14.39, [])
 E.beam(8, 12.57, 14.39, 14.8375, wide=0.10, start=2)
 # G9 runs clear of the wall between the two columns, with a slab behind it.
 for z in levels[2:]:
@@ -611,7 +612,8 @@ for side, mid, d, e in [(N, 5.46, 13.33, 14.17), (W, -4.5, 14.45, 15.28)]:
             side.glazing(a, b, d, 4.30, side.paired(b - a, inner))
 
 # The SW elevation has windows, short parapets and louvred service yards.
-S.row(-12.87, -7.95, 13.43, [(-11.61, -10.61)])
+# Up to the corner of the light well, past the ivory pier, which stands outside this wall (5/21 plan 包版).
+S.row(-12.87, -7.78, 13.43, [(-11.61, -10.61)])
 S.beam(-12.89, -7.95, 13.43, 13.875)
 # A6's DW3 opens onto its balcony, which runs on into the 2F terrace.
 S.row(
@@ -624,7 +626,7 @@ S.row(
 S.beam(-2.7, -0.8525, 10.58, 10.725, 0.60, shading=0.68)  # Jb7, in the light well
 S.row(2.5375, 14.08, 12.51, [(3.46, 4.96), (6.04, 8.24, "W32"), (8.79, 10.09), (12.19, 13.49)])
 S.beam(8.34, 14.08, 12.51, 12.95, wide=0.10)
-S.pier(-8.54, -7.91, 12.66, 14.22)
+S.pier(-8.54, -7.91, 13.40, 14.22)
 for u, back, front in [(-10.38, 13.34, 14.22), (-5.31, 13.275, 14.22), (11.97, 11.79, 13.32)]:
     S.block(copper, u - 0.222, u + 0.222, back, front, 4.17, 50.7)
 # The column beside A6 stands clear of its balcony parapet.
@@ -684,32 +686,34 @@ for i, z in enumerate(levels):
             S.block(wall, u, v, 12.46, outer, z - 0.80, z - 0.20, 0.7)
 
 # Wing returns, interior light wells and side-facing service windows.
-N.row(-12.87, -7.92, 4.43, [(-11.61, -10.61)])
+N.row(-12.87, -7.78, 4.43, [(-11.61, -10.61)])
 N.beam(-12.89, -7.92, 4.43, 4.875, wide=0.10)
 N.flank(-7.92, -5.55, 5.13, 4.2, 50.7)
 N.block(copper, -10.61, -10.16, 4.38, 5.22, 4.19, 50.7)
 N.block(copper, -5.55, -5.1, 4.275, 5.22, 4.19, 50.7)
-N.pier(-8.54, -7.91, 3.98, 5.22)
+N.pier(-8.54, -7.91, 4.40, 5.22)
 # On 2F this wall stands beside the void over the ramp and has no window. Its
 # draws keep the lit windows in place.
 glaze.random(), [glaze.uniform(0.72, 1) for _ in range(3)]
 W.row(7.95, 11.8, 3.46, [], 0, 1)
 W.row(7.95, 11.8, 3.46, [(9.5, 10.5)], 1)
+W.row(6.67, 7.45, 3.46, [])  # From the light well to the ivory pier
 W.beam(7.42, 11.8, 3.46, 3.9125)
 W.block(copper, 9.05, 9.5, 3.4, 4.26, 4.2, 50.7)
 W.flank(5.05, 7.42, 4.15, 4.2, 50.7)
 W.pier(7.43, 8.03, 3.4, 4.26)
 E.row(
-    -12.65,
+    -13.43,
     -8.91,
     -7.78,
     [(-12.58, -11.78, "W6"), (-11.22, -10.43, "W6"), (-9.85, -8.95, "W5")],
     shading=0.64,
 )
 # Bedroom W5 and bathroom W6 sashes face the light wells and service balconies.
-E.row(-0.07, 3.72, -7.78, [(-0.05, 0.85, "W5"), (1.43, 2.23, "W6"), (2.77, 3.58, "W6")], shading=0.64)
-S.row(-3.3, 1.06, -6.67, [(-2.61, -1.81, "W6"), (-1.26, -0.46, "W6"), (0.11, 1.01, "W5")], shading=0.58)
-S.row(9.8, 13.94, -6.67, [(9.91, 10.81, "W5"), (11.39, 12.19, "W6"), (12.74, 13.54, "W6")], shading=0.58)
+# The walls run in dark tile from the balcony to the corner of the tower.
+E.row(-0.07, 4.43, -7.78, [(-0.05, 0.85, "W5"), (1.43, 2.23, "W6"), (2.77, 3.58, "W6")], shading=0.64)
+S.row(-3.46, 1.06, -6.67, [(-2.61, -1.81, "W6"), (-1.26, -0.46, "W6"), (0.11, 1.01, "W5")], shading=0.58)
+S.row(9.8, 14.39, -6.67, [(9.91, 10.81, "W5"), (11.39, 12.19, "W6"), (12.74, 13.54, "W6")], shading=0.58)
 # 30 x 60 beams of the light wells (Jg1, Jg2, Jb6, Jb3), from the lowest open floor.
 E.beam(-12.65, -11.88, -7.78, -7.6375, 0.60, shading=0.64)
 E.beam(2.13, 3.72, -7.78, -7.6375, 0.60, shading=0.64)

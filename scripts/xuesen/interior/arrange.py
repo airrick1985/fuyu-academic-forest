@@ -32,7 +32,7 @@ SCREENS = {
     'A7': [(-8.888, -11.32, -8.828, -10.12), (-8.888, -12.92, -8.828, -11.77)],
 }
 # Walls of the bathrooms, as shell.py faces them with tile: where a shower mixer hangs, and what it is centred between.
-TILED = [f for f in S['faces'] if f['f'] in ('bath_m', 'bath_s')]
+TILED = [f for f in [*S['faces'], *S['sills']] if f['f'] in ('bath_m', 'bath_s')]
 # Entrance doors drawn shut. A3's leaf would stand open in front of its television.
 SHUT = {'A3'}
 

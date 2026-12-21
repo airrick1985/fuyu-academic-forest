@@ -41,13 +41,31 @@ vein = np.clip((np.median(m) - m) / .28, 0, 1) ** 1.15
 vein = gaussian_filter(vein, .8, mode='wrap')
 cloud = gaussian_filter(m - m.mean(), 26, mode='wrap')
 save(np.clip(np.array([.955, .95, .94]) - vein[..., None] * np.array([.42, .41, .39]) + cloud[..., None] * .5, 0, 1), 'marble')
-# Master bathroom tile photographed in the specification, 60 x 120 cm
-t = load(photos / '主浴地磚.webp')
-h, w = t.shape[:2]
-t = t[8:h // 2 - 8, 8:w - 8]
-t = np.asarray(Image.fromarray((t * 255).astype(np.uint8)).resize((1024, 512), Image.LANCZOS), np.float32) / 255
-t[:4] = t[-4:] = t[:, :4] = t[:, -4:] = np.array([.30, .295, .26])
-save(tone(t, '#77756a', 1.1), 'tile')
+# Bathroom tiles, 30 x 60 cm, laid with the long side level. Each photograph in the specification shows two of them.
+# Eight to a picture of 1.2 x 1.2 m, so that a wall does not repeat: every tile as it is, turned and mirrored.
+
+
+def tiles(names, joint, colour=None, contrast=1.):
+    each, n, w = [], 1024, 2                                # Joints of 2 x 2 pixels, 4.7 mm
+    for name in names:
+        a = load(photos / f'{name}.webp')
+        h = a.shape[0] // 2
+        each += [a[12:h - 12, 14:-14], a[h + 12:-12, 14:-14]]
+    each = [np.asarray(Image.fromarray((t * 255).astype(np.uint8)).resize((n // 2, n // 4), Image.LANCZOS), np.float32) / 255 for t in each]
+    each = (each + [t[::-1, ::-1] for t in each] + [t[:, ::-1] for t in each] + [t[::-1] for t in each])[:8]
+    order = (0, 3, 6, 1, 4, 7, 2, 5)
+    a = np.concatenate([np.concatenate([each[order[2 * r]], each[order[2 * r + 1]]], 1) for r in range(4)])
+    if colour:
+        a = tone(a, colour, contrast)
+    for k in range(0, n, n // 4):
+        a[k:k + w], a[k + n // 4 - w:k + n // 4] = joint, joint
+    for k in range(0, n, n // 2):
+        a[:, k:k + w], a[:, k + n // 2 - w:k + n // 2] = joint, joint
+    return a
+
+
+save(tiles(('主浴地磚', '主浴壁磚'), (.63, .62, .58), '#77756a', 1.1), 'tile')      # All bathroom floors, and the walls of the main one
+save(tiles(('次浴壁磚',), (.72, .72, .71), '#f1f0ee', 1.3), 'pale')                    # Walls of the second bathroom
 # Plain 60 cm stoneware, tinted by vertex colour
 rng = np.random.default_rng(4)
 n = gaussian_filter(rng.normal(size=(512, 512)), 18, mode='wrap')

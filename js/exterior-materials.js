@@ -1,4 +1,4 @@
-import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=4';
+import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=5';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay

@@ -1,6 +1,6 @@
 """Models for the cut storey that differ from the showroom kit.
 
-x = width, y = depth, -y faces the room. Tall units stop just below the cut.
+x = width, y = depth, -y faces the room. Tall units stop just below the cut, unless o['full'] asks for their own height.
 Part names are colours in palette.json.
 """
 import math
@@ -14,11 +14,15 @@ import furniture as K
 from prims import (blob, box, ellipse, ellipsoid, lathe, legs4, pillow, prism, quad, rbox, rod, rrect, slab_with_hole, bowl, tube)
 
 TOP = 1.46
+FULL = 2.4                                                 # Cabinets up to the beams, as in the showroom kit
+WALL_UNITS = 1.544, 2.206, .35                             # Kitchen: bottom, top and depth
 CLOTH = ['cloth_a', 'cloth_b', 'cloth_c', 'cloth_d', 'cloth_e', 'cloth_f']
 
 
 def wardrobe(B, w, d, o):
-    """Open above the cut, with the clothes on their rail."""
+    """Open above the cut, with the clothes on their rail. At full height, closed."""
+    if o.get('full'):
+        return tall_cabinet(B, w, d, o)
     box(B, 'wood_oak', -w / 2, w / 2, -d / 2, d / 2, 0, .09)
     box(B, 'wood_oak', -w / 2, w / 2, d / 2 - max(.02, o['off'] + .01), d / 2, .09, TOP)      # Clear of the wall it stands in
     n = max(2, round(w / .5))
@@ -43,12 +47,13 @@ def wardrobe(B, w, d, o):
 
 
 def tall_cabinet(B, w, d, o):
+    top = FULL if o.get('full') else TOP
     box(B, 'metal_black', -w / 2 + .01, w / 2 - .01, -d / 2 + .04, d / 2, 0, .08)
-    box(B, 'wood_oak', -w / 2 + .003, w / 2 - .003, -d / 2 + .022, d / 2, .08, TOP)
+    box(B, 'wood_oak', -w / 2 + .003, w / 2 - .003, -d / 2 + .022, d / 2, .08, top)
     n = max(1, round(w / .5))
     for i in range(n):
         x = -w / 2 + w * i / n
-        box(B, 'wood_oak', x + .004, x + w / n - .004, -d / 2, -d / 2 + .02, .085, TOP - .004)
+        box(B, 'wood_oak', x + .004, x + w / n - .004, -d / 2, -d / 2 + .02, .085, top - .004)
 
 
 def low_cabinet(B, w, d, o):
@@ -94,7 +99,7 @@ def lamp(B, w, d, o):
 
 def tv_console(B, w, d, o):
     yb = d / 2 - o['off']                                  # The face of the wall
-    box(B, 'stone_wall', -w / 2, w / 2, yb - .02, yb, 0, TOP)
+    box(B, 'stone_wall', -w / 2, w / 2, yb - .02, yb, 0, FULL if o.get('full') else TOP)
     box(B, 'stone_grey', -w / 2 + .005, w / 2 - .005, -d / 2, yb - .02, .22, .46)
     box(B, 'wood_oak', -w / 2 + .005, w / 2 - .005, -d / 2 + .01, yb - .02, .205, .22)
     x, tw = o.get('tv', (0, 1.5))
@@ -257,7 +262,7 @@ def work_desk(B, w, d, o):
 
 
 def kitchen(B, w, d, o):
-    """Base units only. Wall units hang above the cut."""
+    """Base units. Wall units hang above the cut, so they only come at full height."""
     yb, yf, zc, deep = d / 2, -d / 2, .87, .22
     sx, cx = o['sink_x'], o['cook_x']
     inner = rrect(.68, .42, .08, n=5, cx=sx, cy=.0)
@@ -283,13 +288,27 @@ def kitchen(B, w, d, o):
         lathe(B, 'metal_grey', [(.05, zc + .01), (.105, zc + .01), (.1, zc + .034), (.055, zc + .034)], cx + k, .03, seg=21)
         lathe(B, 'steel', [(0, zc + .01), (.036, zc + .01), (.03, zc + .025), (0, zc + .025)], cx + k, .03, seg=15)
         lathe(B, 'metal_grey', [(0, zc + .01), (.022, zc + .01), (.02, zc + .03), (0, zc + .03)], cx + k * .45, -.16, seg=12)
-    box(B, 'kitchen_splash', -w / 2, w / 2, yb - o['off'] - .008, yb - o['off'], zc, TOP)
+    if not o.get('full'):
+        box(B, 'kitchen_splash', -w / 2, w / 2, yb - o['off'] - .008, yb - o['off'], zc, TOP)
+        return
+    z0, z1, wd = WALL_UNITS
+    box(B, 'kitchen_splash', -w / 2, w / 2, yb - o['off'] - .008, yb - o['off'], zc, z0)
+    box(B, 'kitchen_front', -w / 2, w / 2, yb - wd + .022, yb, z0, FULL)
+    for x0, x1, kind in K._kitchen_layout(w, o):
+        n = 2 if kind != 'cook' and x1 - x0 > .62 else 1
+        for i in range(n):
+            a = x0 + (x1 - x0) * i / n
+            box(B, 'kitchen_front', a + .003, a + (x1 - x0) / n - .003, yb - wd, yb - wd + .02, z0, z1)
+        if kind == 'cook':                                  # The hood, built in
+            box(B, 'steel', x0 + .01, x1 - .01, yb - wd - .03, yb - .02, z0 - .035, z0)
 
 
 def appliance_tall(B, w, d, o):
     yf = -d / 2
     box(B, 'metal_black', -w / 2, w / 2, yf + .06, d / 2, 0, .1)
-    box(B, 'kitchen_front', -w / 2, w / 2, yf + .022, d / 2, .1, TOP)
+    box(B, 'kitchen_front', -w / 2, w / 2, yf + .022, d / 2, .1, FULL if o.get('full') else TOP)
+    if o.get('full'):
+        box(B, 'kitchen_front', -w / 2 + .003, w / 2 - .003, yf, yf + .02, TOP + .003, WALL_UNITS[1])
     box(B, 'kitchen_front', -w / 2 + .003, w / 2 - .003, yf, yf + .02, .103, .627)
     for z0, z1 in ((.63, 1.08), (1.083, TOP - .003)):
         box(B, 'appliance_black', -w / 2 + .003, w / 2 - .003, yf - .004, yf + .02, z0, z1)
@@ -297,12 +316,12 @@ def appliance_tall(B, w, d, o):
 
 
 def fridge(B, w, d, o):
-    yf = -d / 2
-    rbox(B, 'steel_dark', -w / 2 + .005, w / 2 - .005, yf + .06, d / 2 - .02, .02, TOP, r=.012)
+    yf, top = -d / 2, 1.8 if o.get('full') else TOP
+    rbox(B, 'steel_dark', -w / 2 + .005, w / 2 - .005, yf + .06, d / 2 - .02, .02, top, r=.012)
     for sx in (-1, 1):
         a, b = (-w / 2 + .006, -.003) if sx < 0 else (.003, w / 2 - .006)
-        rbox(B, 'steel_dark', a, b, yf, yf + .055, .03, TOP, r=.012)
-        box(B, 'steel', sx * .04 - .009, sx * .04 + .009, yf - .035, yf - .015, .7, TOP - .03)
+        rbox(B, 'steel_dark', a, b, yf, yf + .055, .03, top, r=.012)
+        box(B, 'steel', sx * .04 - .009, sx * .04 + .009, yf - .035, yf - .015, .7, top - .03)
 
 
 def _basin(B, w, d, oval):

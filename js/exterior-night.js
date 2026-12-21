@@ -242,18 +242,28 @@ export function balconyLamps(THREE, uniforms) {
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
+        clipping: true, // The lamps over an open floor go with its ceiling
         vertexShader: `
+            #include <clipping_planes_pars_vertex>
             uniform float pixels;
             void main() {
+                vec4 mvPosition = modelViewMatrix*vec4(position,1.);
+                #include <clipping_planes_vertex>
                 mat4 vp = projectionMatrix*modelViewMatrix;
                 gl_Position = vp*vec4(position,1.);
                 float scale = length(vec3(vp[0].y,vp[1].y,vp[2].y));
                 gl_PointSize = clamp(.47*pixels*scale/gl_Position.w, 5., 96.);
             }`,
         fragmentShader: `
+            #include <clipping_planes_pars_fragment>
             uniform float xsNight;
             uniform vec3 xsCircuits;
             void main() {
+                #if NUM_CLIPPING_PLANES > 0
+                    // Its corona hangs under the ceiling, so under a level cut the open floor loses its own as well.
+                    bool level = (transpose(mat3(viewMatrix))*clippingPlanes[0].xyz).y < -.9;
+                    if (clippingPlanes[0].w-dot(vClipPosition, clippingPlanes[0].xyz) < (level ? 1. : 0.)) discard;
+                #endif
                 vec2 p=gl_PointCoord-.5;
                 float r=dot(p,p);
                 vec3 glow=vec3(1.,.93,.81)*exp(-205.*r)+vec3(.48,.236,.086)*exp(-23.*r);

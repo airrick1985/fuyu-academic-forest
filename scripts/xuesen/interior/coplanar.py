@@ -1,7 +1,8 @@
 """Faces that would flicker: two that look the same way, less than 5 mm apart, over one another. Closer than that the 14-bit
 positions of floor.glb and the depth buffer cannot tell them apart from across the tower.
 
-blender -b -P scene.py -- check && python coplanar.py      # Writes and reads ignore/xuesen-interior/bake/triangles.npz"""
+blender -b -P scene.py -- [tall] check && python coplanar.py [tall]      # Writes and reads ignore/xuesen-interior/bake/triangles.npz"""
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -13,7 +14,7 @@ NEAR, SMALL = .005, 4e-4
 LEVELS = dict(main={2, 3}, front8={2, 3}, upper={3}, void2={2}, ground={1}, terrace2={2}, terrace3={3}, a8={1, 2, 3})
 UNLIT = {'cap', 'glow'}                                    # One flat colour each, so alike faces cannot flicker
 
-data = np.load(Path(__file__).resolve().parents[3] / 'ignore/xuesen-interior/bake/triangles.npz')
+data = np.load(Path(__file__).resolve().parents[3] / f"ignore/xuesen-interior/bake/{'tall-' if 'tall' in sys.argv else ''}triangles.npz")
 T, finish, colour, group = data['T'].astype(float), data['finish'], data['colour'], data['group']
 N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
 area = np.linalg.norm(N, axis=1) / 2

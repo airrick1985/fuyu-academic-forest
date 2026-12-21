@@ -216,6 +216,15 @@ aside{bottom:140px}
 #pick-panel #pick-layout{min-height:42px;color:white;background:#294e43}
 #pick-panel #pick-layout:hover{background:#173c33}
 [data-layout]:disabled{opacity:.75;cursor:progress}
+.walls{display:flex;padding:3px;border-radius:22px}
+.walls button{white-space:nowrap}
+.walls button:disabled{cursor:progress}
+#walls{position:absolute;left:0;bottom:calc(100% + 8px);background:#f4f6f1e6;border:1px solid #fffc;backdrop-filter:blur(16px);box-shadow:0 5px 24px #17252a26}
+#walls button{min-height:36px;padding:0 16px;color:#203d35;background:none}
+#pick-panel .walls{background:#e6eae3}
+#pick-panel .walls button{flex:1;min-height:34px}
+#walls button[aria-pressed=true],#pick-panel .walls button[aria-pressed=true]{color:white;background:#294e43}
+.walls[hidden],body.picking #walls{display:none}
 [data-layout][hidden],#plan-note[hidden],body:not(.plan-open) #plan-note,body.plan-open :is(#flight,#pick-sides),
 body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-note{display:none}
 #plan-note{
@@ -315,6 +324,7 @@ body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-no
     </svg><span>看格局</span>
 </button>
 <button id="pick-clear" type="button" data-pick-clear hidden>取消選戶</button>
+<div id="walls" class="walls" role="group" aria-label="牆面高度" hidden><button type="button" data-walls="cut" aria-pressed="true">剖切</button><button type="button" data-walls="full" aria-pressed="false">完整牆高</button></div>
 </div>
 <section id="pick-panel" aria-label="選擇戶別與樓層" hidden>
     <div class="pick-head">
@@ -326,6 +336,7 @@ body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-no
         <div class="pick-map">
             <svg id="pick-plan" viewBox="311 72 896 833" role="group" aria-label="戶別"></svg>
             <div id="pick-sides" role="group" aria-label="觀看哪一側" hidden></div>
+            <div class="walls" role="group" aria-label="牆面高度" hidden><button type="button" data-walls="cut" aria-pressed="true">剖切</button><button type="button" data-walls="full" aria-pressed="false">完整牆高</button></div>
             <button id="pick-layout" type="button" data-layout hidden><span>看格局</span></button>
         </div>
         <div id="pick-floors" role="group" aria-label="樓層"></div>
@@ -375,5 +386,5 @@ function showModelError(error) {
     document.querySelector('output').textContent = '模型載入失敗，請確認瀏覽器支援 WebGL 並重新開啟。';
 }
 </script>
-<script type="module">import('./viewer.js?v=51').catch(showModelError)</script>
+<script type="module">import('./viewer.js?v=60').catch(showModelError)</script>
 </body></html>
