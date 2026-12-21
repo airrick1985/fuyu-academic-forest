@@ -1,4 +1,4 @@
-import { balconyLamps, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=5';
+import { balconyLamps, gardenLamps, gardenMap, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=6';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay
@@ -276,6 +276,7 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         xsTime: { value: 0 },
         xsNight: { value: 0 },
         xsCircuits: { value: new THREE.Vector3() },
+        xsGarden: { value: gardenMap(THREE) },
         xsTrees: { value: null },
         xsCity: { value: null },
     };
@@ -399,7 +400,8 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         m.needsUpdate = true;
     });
     const lamps = balconyLamps(THREE, uniforms);
-    root.add(lamps);
+    const garden = gardenLamps(THREE, uniforms);
+    root.add(lamps, garden);
     const eye = new THREE.Vector4();
     return {
         ready,
@@ -413,6 +415,7 @@ export function finishExterior(root, { city, forest, atmosphere }) {
             uniforms.xsCircuits.value.set(levels.balcony, levels.screen, levels.crown);
             uniforms.xsNight.value = Number(night);
             lamps.visible = night * levels.balcony > 0.001;
+            garden.visible = night > 0.001;
         },
         update(camera, seconds, map = false) {
             root.updateWorldMatrix(true, false);
@@ -426,10 +429,12 @@ export function finishExterior(root, { city, forest, atmosphere }) {
             uniforms.xsTime.value = seconds;
         },
         dispose() {
-            lamps.removeFromParent();
-            lamps.geometry.dispose();
-            lamps.material.dispose();
-            for (const tex of [noise, uniforms.xsCity.value, uniforms.xsTrees.value]) tex?.dispose();
+            for (const points of [lamps, garden]) {
+                points.removeFromParent();
+                points.geometry.dispose();
+                points.material.dispose();
+            }
+            for (const tex of [noise, uniforms.xsCity.value, uniforms.xsTrees.value, uniforms.xsGarden.value]) tex?.dispose();
         },
     };
 }

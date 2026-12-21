@@ -237,7 +237,7 @@ for lift in S['lifts']:
     for r in lift:
         flat(B, 'lift', r, 0)
 add(B, 'lifts', 'main')
-for g, caps in (S['tall'] if TALL else S)['caps'].items():
+for g, caps in (S['tall'] if TALL else S)['covers'].items():
     B = Builder()
     for r in caps:
         flat(B, 'cap', r, CUT)
@@ -258,7 +258,7 @@ walls = {}
 for f in S['faces']:
     if TALL and f['f'] == 'cap':                            # The band under the lids. The walls go on instead
         continue
-    wall(walls.setdefault(f['group'], Builder()), name_of.get(f['f'], f['f']), f['a'], f['b'], f.get('z0', 0), f.get('z', CUT))
+    wall(walls.setdefault(f['group'], Builder()), name_of.get(f['f'], f['f']), f['a'], f['b'], f.get('z0', 0), f.get('z', min(CUT, f.get('top', CUT))))
 for f in S['tall']['faces'] if TALL else ():
     part = {'facade_bronze': 'fin'}.get(f['f'], f['f'])
     part = f'{part}#{f["tone"]}' if f.get('tone') and PARTS[part][0] in SHARED else name_of.get(part, part)
@@ -326,6 +326,7 @@ def window(B, tag, width, t, top):
     for x in (-.003, width - .037):
         box(B, part, x, x + .04, y0, y1, 0, top + (.035 if TALL else 0))
     box(B, part, .037, width - .037, y0, y1, 0, .035)
+    box(B, part, .012, width - .012, y1 - .004, t / 2 + .015, -.02, .006)       # Sill from the frame to the face of the wall
     if tag == 'W7':
         z = .45
         box(B, 'glass', .037, width - .037, (y0 + y1) / 2 - .004, (y0 + y1) / 2 + .004, .035, z - .02)

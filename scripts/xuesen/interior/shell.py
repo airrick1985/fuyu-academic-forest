@@ -176,9 +176,9 @@ def finish(p):
     for g, name, group in zones:
         if g.contains(p):
             return name, group
-    for g, name, group in tiled:
-        if g.contains(p):
-            return name, group
+    for g, name, group, mid, nn, thick in tiled:
+        if g.contains(p):                                   # As far as the window frame. Past it lies the wall outside
+            return 'facade' if (np.array(p.coords[0]) - mid) @ nn > thick / 6 else name, group
     for g, n, half in reveals:
         if g.contains(p):
             return 'facade' if open_air.distance(p) < half else 'reveal', mine(n)
@@ -190,7 +190,7 @@ for w, (n, _, r, _) in zip(sills, [g for g in gaps if g[1] == 'window' and g[3] 
     mid, nn = (np.array(w['a']) + w['b']) / 2, np.array(w['n'])
     w['f'] = finish(Point(mid - nn * (w['thick'] / 2 + .08)))[0]
     if w['f'].startswith('bath'):
-        tiled.append((prep(r), w['f'], mine(n)))
+        tiled.append((prep(r), w['f'], mine(n), mid, nn, w['thick']))
     # On a balcony the exterior model gives way to this one (FACES below), so the wall under the window needs its outer face.
     w['deck'] = (finish(Point(mid + nn * (w['thick'] / 2 + .08))) or [''])[0] == 'facade'
 
@@ -271,11 +271,15 @@ lids = unary_union(lids)
 
 # ---- 2F: the lobby rises through the storey where A1 to A3 stand above.
 two = solid('2F')
-caps2 = tidy(two.intersection(ZONE['upper']).buffer(SKIN, join_style=2), .001)
+# Up to the walls of the floors above, which have the doors of A1 to A3 where 2F has wall, and round corners that the homes leave out.
+caps2 = two.intersection(ZONE['upper'].buffer(1.2, join_style=2).buffer(-.7, join_style=2).union(box(14, -4.3, 15.6, 5))).difference(unary_union([grown.difference(ZONE['upper']), ZONE['a8']]).buffer(.002, join_style=2))
+caps2 = tidy(unary_union([g for g in parts(caps2.buffer(-.012, join_style=2).buffer(.012, join_style=2)) if g.area > .004]).buffer(SKIN, join_style=2), .001)
 bars = unary_union([q.buffer(.03) for k in ('WINDOW', '陽台-女兒牆') for q in lines('2F', k)])
-free = ZONE['upper'].buffer(.4).difference(unary_union([two.buffer(.02), bars]))
+# The balconies and the terrace of A1 to A3 start on 3F. Below them the void goes on to the outer walls and the entrance.
+rise = unary_union([Polygon(g.exterior) for g in parts(unary_union([two, bars]).buffer(.02, join_style=2))])
+free = rise.difference(unary_union([two.buffer(.02), bars]))
 names = [Point(p) for t, p in P['2F']['texts'] if t == '挑空']
-void = unary_union([g for g in parts(free) if any(g.contains(p) for p in names)]).intersection(ZONE['upper'])
+void = unary_union([g for g in parts(free) if any(g.contains(p) for p in names)]).intersection(rise)
 void = unary_union([Polygon(g.exterior) for g in parts(void.buffer(-.05).buffer(.05, join_style=2))])
 crosses = []
 for g in parts(void):
@@ -475,6 +479,10 @@ print('rooms past the outline', bays)
 # The sloping wall of the office is taken by the rectangle around it.
 yard = unary_union([box(*g.bounds).buffer(.2, join_style=2) for g in parts(units['A8']['deck'])])
 home8 = unary_union([box(*g.bounds) for g in parts(ZONE['a8'])])
+# On 2F the exterior model has what stands on 3F go down through the void.
+indoors2 = [[round(v, 3) for v in (g.bounds[0], g.bounds[2], g.bounds[1], g.bounds[3])]
+            for g in parts(void.buffer(.06, join_style=2).difference(hidden).buffer(-.03, join_style=2).buffer(.03, join_style=2)) if g.area > .03]
+print('2F void past the block', indoors2)
 indoors1 = boxes(unary_union([box(-14.9, -13.4, 14.1, -4.6), box(-5.45, -4.6, 14.1, -2.55), box(-2.85, -2.55, 14.1, 5.3), box(5.0, 5.3, 14.1, 8.2), RAMP]).difference(unary_union([hidden, yard, home8]).buffer(.002, join_style=2)).difference(box(-2.86, -2.63, -2.78, -2.55)))   # Beside W9
 # A8's terrace: this model has the walls round it, the low one and the one along the passage. A wall made of pieces from
 # both models shows hairlines, so the exterior's go in full, on both sides.
@@ -504,6 +512,9 @@ export const indoors = [
 // 1F reaches further than the tower above it.
 export const indoors1 = [
 {rows(indoors1)}];
+// On 2F the void takes in what is under the balconies of the floors above.
+export const indoors2 = [
+{rows(indoors2)}];
 // Above the parapets of the service balconies: the window over the end of each.
 export const over = [
 {rows(over)}];
@@ -523,11 +534,15 @@ print('indoors', len(indoors), 'boxes, 1F', len(indoors1), '-> assets/models/int
 # exterior model has the same wall there. Where it has none, or gives way under the cut, the wall would be a lid on nothing.
 # The void of 2F does not count as a room: from 3F it is open air, and its own walls on 2F are in caps2.
 enclosed = unary_union([*[unary_union([u['wood'], u['bath']]) for u in units.values()], core, wide, *[g.buffer(.12, join_style=2) for g in lifts], lids, open_gaps])
-# On 1F the corridor and the home next door are public rooms, whose side of A8's walls shows with `ground`.
-enclosed1 = unary_union([units['A8']['wood'], units['A8']['bath'], lids, unary_union([q[2] for q in gaps if q[0] == 'A8'])])
+# On 1F the corridor and the home next door are public rooms, whose side of A8's walls shows with `ground`. The piers of
+# FROM2 are not there, nor the hollow inside them.
+enclosed1 = unary_union([units['A8']['wood'], units['A8']['bath'], lids.difference(FROM2.buffer(.03, join_style=2)), unary_union([q[2] for q in gaps if q[0] == 'A8'])])
 
 
 trims = []
+SECOND = 4.2                                               # 2F in build.py
+# What lies in front of a wall that belongs to the public rooms of 1F, or to the corridor and the void of 2F.
+indoors_at = {0: public, SECOND: prep(unary_union([void, wide, core, *[g for n in UPPER for g in (units[n]['wood'], units[n]['bath'])]]).buffer(.03))}
 
 
 def lap(q, way, n, level, part, solid_):
@@ -549,8 +564,8 @@ def bare(solid_, shown, level, hidden, rooms_, step=.05):
     inside, off = prep(rooms_), prep(unary_union([box(x0, y0, x1, y1) for x0, x1, y0, y1 in hidden]))
     clad.storey(level)
     out = []
-    for pg in parts(solid_):
-        c = list(orient(pg).exterior.coords)
+    # Courts that the walls close in are other rooms or shafts, but on 2F the void itself.
+    for c in [list(r.coords) for pg in map(orient, parts(solid_)) for r in ([pg.exterior, *pg.interiors] if level == SECOND else [pg.exterior])]:
         for a, b in zip(c, c[1:]):
             a, b = np.array(a), np.array(b)
             L = math.dist(a, b)
@@ -564,7 +579,7 @@ def bare(solid_, shown, level, hidden, rooms_, step=.05):
                 theirs, before = False, theirs if i else False
                 covered, last = not void_ and has.contains(Point(p)), covered if i else False
                 if void_:
-                    seen_ = [z for z in exterior.HEIGHTS if any(not off.contains(Point(p + n * t)) for t, _ in clad.hits(p, n, level + z, .3))]
+                    seen_ = [z for z in exterior.HEIGHTS if any(not off.contains(Point(p + n * t)) for t, _ in clad.hits(p, n, level + z, .3) if t > -.1)]
                     void_ = len(seen_) < 2
                     theirs = not void_
                 if theirs and trim:
@@ -574,7 +589,7 @@ def bare(solid_, shown, level, hidden, rooms_, step=.05):
                     trims.append(trim)
                 else:
                     trim = None
-                front = level == 0 and public.contains(Point(p + n * .06))
+                front = level in indoors_at and indoors_at[level].contains(Point(p + n * .06))
                 if not void_:
                     if run and theirs:
                         run[5] = .04
@@ -591,7 +606,7 @@ def bare(solid_, shown, level, hidden, rooms_, step=.05):
                 else:
                     run = [a + d * L * i / m, a + d * L * (i + 1) / m, front, L < .02, .04 * before, 0]
                     out.append(run)
-    return [r for r in out if math.dist(r[0], r[1]) > .07 or r[3]]                  # Steps of a few mm count: light comes through them
+    return [r for r in out if math.dist(r[0], r[1]) > .02 or r[3]]                  # Steps of a few mm count: light comes through them
 
 
 def close(solid_, shown, level, hidden, rooms_, group):
@@ -631,6 +646,14 @@ def under(level, hidden, homes_, group):
     return added
 
 
+# 2F where A1 to A3 stand from 3F: the outside of its walls, and lids on its hollow piers.
+hollow = unary_union([Polygon(r) for q in parts(caps2) for r in q.interiors if Polygon(r).area < 1.6]).difference(unary_union([void, wide]))
+lids2 = unary_union([p.buffer(.03, join_style=2) for p in parts(hollow) if p.area > .02])
+enclosed2 = unary_union([lids2, two, grown.difference(ZONE['upper'])])
+faces2 += close(caps2, faces2 + [f for f in faces if f['group'] == 'main'], SECOND, indoors + bays + indoors2, enclosed2, 'void2')
+# Some piers of the front start on 3F, so on 2F the walls of A5 to A8 beside them lack what the floors above have there.
+faces2 += close(grown.difference(ZONE['upper']), faces2 + [dict(f) for f in faces if f['group'] in ('main', 'a8', 'front8')], SECOND, indoors + bays + indoors2, unary_union([enclosed, caps2]), 'void2')
+print('2F hollow piers', [[round(v, 2) for v in p.bounds] for p in parts(lids2)])
 whose = lambda p: 'upper' if ZONE['upper'].contains(p) else 'main' if not ZONE['a8'].buffer(.02).contains(p) else 'a8'
 more = close(grown, faces, STOREY, indoors + bays, enclosed, whose)
 faces += [dict(f, group='front8') if f['group'] == 'a8' else f for f in more]
@@ -638,6 +661,16 @@ faces += [dict(f, group='front8') if f['group'] == 'a8' else f for f in more]
 faces1 += [dict(f, f='facade') if f['f'] == 'facade_ivory' else f for f in close(walls8, [f for f in faces if f['group'] == 'a8'] + faces1, 0, indoors + indoors1, enclosed1, 'ground')]
 faces += [dict(f, group='front8') if f['group'] == 'a8' else f for f in under(STOREY, indoors + bays, units, None)]
 faces1 += under(0, indoors + indoors1, ['A8'], 'ground')
+# On 1F the wall round A8's entrance ends at the face of the public room, a few cm past the sides of the opening upstairs.
+corners1, shown8 = [np.array(p) for f in faces1 if f['f'] == 'lobby' for p in (f['a'], f['b'])], [f for f in faces if f['group'] == 'a8' and f['f'] == 'reveal']
+for f in shown8:
+    for end, other in (('a', 'b'), ('b', 'a')):
+        p, q = np.array(f[end]), np.array(f[other])
+        d = (p - q) / max(math.dist(p, q), 1e-6)
+        to = next((c for c in corners1 if .015 < (c - p) @ d < .08 and abs((c - p) @ (d[1], -d[0])) < .003), None)
+        if to is not None:
+            faces1.append(dict(f, group='ground', **{end: to.round(4).tolist(), other: p.round(4).tolist()}))
+            print('1F side of an opening goes on', faces1[-1]['a'], faces1[-1]['b'])
 faces1.append(dict(a=[-12.8706, 4.42], b=[-12.8706, 4.4345], f='facade', group='ground'))      # From the side of the closet to the exterior's wall, 9 mm behind
 for w in sills:                                            # Those of A8 that face its service balcony are listed for 1F just above
     if w['unit'] == 'A8' and 'outer' in w:
@@ -669,10 +702,14 @@ def tucked(fs, inside_, shown):
 
 
 # The cut leaves the exterior's walls 1.2 cm short of the lids over them. A band as dark as the lid closes that.
+def belongs(a, b, level):
+    g = {0: 'ground', SECOND: 'void2'}.get(level) or whose(Point((a + b) / 2))
+    return 'front8' if g == 'a8' else g
+
+
 for a, b, level in trims:
     band = dict(a=a.round(4).tolist(), b=b.round(4).tolist(), f='cap', z0=CUT - .02)
-    g = 'ground' if level == 0 else whose(Point((a + b) / 2))
-    (faces1 if level == 0 else faces).append(dict(band, group='front8' if g == 'a8' else g))
+    {0: faces1, SECOND: faces2}.get(level, faces).append(dict(band, group=belongs(a, b, level)))
 print('bands under the lids', len(trims), round(sum(math.dist(a, b) for a, b, _ in trims), 1), 'm')
 tucked(faces, unary_union([grown, enclosed, *[u['deck'] for u in units.values()]]).buffer(.03), faces)
 tucked(faces1, unary_union([caps1, walls8, enclosed1, ground, yard1]).buffer(.03), faces1)
@@ -681,7 +718,7 @@ def apart(fs):
     level = dict(main={2, 3}, front8={2, 3}, upper={3}, void2={2}, ground={1}, a8={1, 2, 3})
     alike = lambda f: 'white' if f['f'] in ('paint', 'reveal') else f['f']
     done, cut_ = [], 0
-    for f in sorted(fs, key=lambda f: f['f'] == 'cap'):
+    for f in sorted(fs, key=lambda f: (f['f'] == 'cap', -len(level[f['group']]))):      # What is on more storeys first
         a, b = np.array(f['a'], float), np.array(f['b'], float)
         L = math.dist(a, b)
         if L < .002:
@@ -710,13 +747,15 @@ every = apart(faces + faces2 + faces1)
 # still those of the exterior model, and its ivory piers and bronze strips are to the top. The tiled walls have beams there,
 # which stick out and would be cut open, so they go on here, in the finish and shade of the wall below. Then the walls over doors and windows, which the cut never showed.
 def upper(a, b, level, z0, group, tone=None):
-    return [dict(a=p, b=q, f=part, group=group, z0=z0, tone=tone or clad.tone(p, q, level)) for p, q, part, _ in clad.split(a, b, level) if math.dist(p, q) > .001]
+    # Beside a door the exterior model has the dark back of its recess, but over it the wall goes on in tile.
+    return [dict(a=p, b=q, f='facade' if part == 'facade_dark' else part, group=group, z0=z0, tone=tone or clad.tone(p, q, level))
+            for p, q, part, _ in clad.split(a, b, level) if math.dist(p, q) > .001]
 
 
 more = []
 for a, b, level in trims:
-    g = 'ground' if level == 0 else whose(Point((a + b) / 2))
-    more += [f for f in upper(a, b, level, BEAM - .015, 'front8' if g == 'a8' else g) if f['f'] not in ('facade_ivory', 'facade_bronze')]
+    # The ivory and marble piers and bronze strips of the exterior model stop a few cm short of the lids on some storeys.
+    more += [dict(f, z0=TALL - .1) if f['f'] in ('facade_ivory', 'facade_bronze', 'facade_marble') else f for f in upper(a, b, level, BEAM - .015, belongs(a, b, level))]
 for h in heads:
     a, b = np.array(h['a']), np.array(h['b'])
     d = (b - a) / math.dist(a, b)
@@ -730,19 +769,70 @@ for h in heads:
             more += upper(p, q, STOREY, h['z'] if h['own'] else BEAM - .015, mine(h['unit']), .6 if h['own'] else None)
         else:
             more.append(dict(a=p.round(4).tolist(), b=q.round(4).tolist(), f=part[0] if part else 'paint', group=mine(h['unit']), z0=h['z']))
+# Over the windows that the front has on 2F alone. They stay with the exterior model, which is cut open right above them.
+heads2 = []
+front2 = [g.buffer(-.06, join_style=2).bounds for g in parts(unary_union([q.buffer(.06, cap_style=3) for q in lines('2F', 'WINDOW')]))]
+front2 = [b for b in front2 if b[1] > 13 and b[2] - b[0] > .5] + [(-3.455, 9.56, -3.31, 10.43), (14.24, 9.56, 14.385, 10.43)]     # The last two have no window layer in the plan
+for x0, y0, x1, y1 in front2:
+    more_x, more_y = (.02, 0) if y0 > 13 else (0, .02)
+    heads2.append(box(x0 - more_x, y0 - more_y, x1 + more_x, y1 + more_y).buffer(SKIN, join_style=2))
+    x0, y0, x1, y1 = heads2[-1].bounds
+    sides = ((x1, y1), (x0, y1)), ((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))
+    out_, in_ = sides[:2] if y0 > 13 else sides[2:] if x0 > 0 else sides[:1:-1]
+    more += upper(*(np.array(p) for p in out_), SECOND, BEAM - .015, 'void2')
+    more.append(dict(a=list(in_[0]), b=list(in_[1]), f='lobby', group='void2', z0=BEAM - .015))
+print('2F lintels', [[round(v, 2) for v in g.bounds] for g in heads2])
 full = [f for f in apart([f for f in every if f['f'] != 'cap'] + more) if 'z0' in f]
+
+
+def lapped(fs, others):
+    """Each group is a mesh of its own, and its corners are rounded to about 2 mm when it is packed. Walls that meet in one plane
+    then stand apart by as much, and the white rooms show through as a dotted line. So they run on for 4 mm behind one another."""
+    ends = [(np.array(f['a']), np.array(f['b']), f.get('z0', 0), f.get('z', TALL), f['f']) for f in others if f['f'].startswith('facade')]
+    more = 0
+    for f in fs:
+        a, b = np.array(f['a']), np.array(f['b'])
+        L = math.dist(a, b)
+        if not f['f'].startswith('facade') or L < .02:
+            continue
+        d, n = (b - a) / L, np.array([(b - a)[1], -(b - a)[0]]) / L
+        for end, way, at in (('a', -d, a), ('b', d, b)):
+            for p, q, low, high, part in ends:
+                if part != f['f'] or (q - p) @ d <= 0 or abs((p - at) @ n) > .002 or abs((q - at) @ n) > .002:
+                    continue
+                if abs(((q if way is not d else p) - at) @ d) < .003 and min(high, f.get('z', TALL)) > max(low, f.get('z0', 0)) - .01:
+                    f[end], more = (at + way * .004).round(4).tolist(), more + 1
+                    break
+    print('ends run on past a seam:', more)
+
+
+before = [dict(f) for f in every + full]
+lapped(every, before)
+lapped(full, before)
 over_ = {}
 for h in heads:
     a, b = np.array(h['a']), np.array(h['b'])
     d = (b - a) / math.dist(a, b)
     over_.setdefault(mine(h['unit']), []).append(LineString([a - d * .02, b + d * .02]).buffer(h['thick'] / 2 + SKIN, cap_style=2))
+over_['void2'] = heads2
+# At full height the sides of an opening end under the wall over it. Up to the lid, their edges would show through it as dashes.
+low_, sides_ = [(prep(LineString([h['a'], h['b']]).buffer(h['thick'] / 2 + SKIN, cap_style=2)), h['z']) for h in heads], 0
+for f in every:
+    a, b = np.array(f['a']), np.array(f['b'])
+    if math.dist(a, b) > .01 and 'z' not in f:
+        d = (b - a) / math.dist(a, b)
+        z = next((z for g, z in low_ if g.contains(Point((a + b) / 2 + .035 * np.array([d[1], -d[0]])))), None)
+        if z:
+            f['top'], sides_ = round(z + .01, 3), sides_ + 1
+print('sides of openings end under', len(heads), 'heads:', sides_)
 full_caps = {k: rings(tidy(unary_union([g, *over_.get(k, [])]), .001)) for k, g in caps.items()}
 print('full height:', len(full), 'faces over', len(heads), 'openings and', len(trims), 'runs of outer wall, tones', sorted({f.get('tone') for f in full} - {None}))
-out = dict(cut=CUT, caps={k: rings(g) for k, g in caps.items()}, void=rings(void.difference(unary_union([caps2, core.buffer(.05, join_style=2)]))), crosses=crosses, faces=every,
+covers = lambda cs: {k: rings(unary_union([Polygon(r['outer'], r['holes']) for r in rs]).buffer(.003, join_style=2)) for k, rs in cs.items()}      # Over the same seams between walls and lids
+out = dict(cut=CUT, caps={k: rings(g) for k, g in caps.items()}, covers=covers({k: rings(g) for k, g in caps.items()}), void=rings(void.difference(unary_union([caps2, core.buffer(.05, join_style=2)]))), crosses=crosses, faces=every,
            floors=floors, rims=rims, terraces=terraces, doors=doors, windows=windows, glazing=glazing, sills=[dict(w, group=mine(w['unit'])) for w in sills], lifts=lift_floor,
-           lids={'main': rings(lids.difference(unary_union(list(ZONE.values())))), 'upper': rings(lids.intersection(ZONE['upper'])),
+           lids={'void2': rings(lids2), 'main': rings(lids.difference(unary_union(list(ZONE.values())))), 'upper': rings(lids.intersection(ZONE['upper'])),
                  'a8': rings(crisp(lids.intersection(ZONE['a8']).difference(FROM2).buffer(-.02, join_style=2).buffer(.02, join_style=2))), 'front8': rings(lids.intersection(ZONE['a8']).intersection(FROM2))},
-           tall=dict(height=TALL, faces=full, caps=full_caps, heads=HEAD), treads=treads, core=rings(core), outline=[list(p) for p in OUTLINE.exterior.coords[:-1]])
+           tall=dict(height=TALL, faces=full, caps=full_caps, covers=covers(full_caps), heads=HEAD), treads=treads, core=rings(core), outline=[list(p) for p in OUTLINE.exterior.coords[:-1]])
 (work / 'shell.json').write_text(json.dumps(out, ensure_ascii=False))
 
 # ---- Which home each spot belongs to, for dimming the neighbours in the viewer.

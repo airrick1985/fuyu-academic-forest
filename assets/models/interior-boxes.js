@@ -107,6 +107,16 @@ export const indoors1 = [
     [-7.91, -7.66, 1.9, 4.47],
     [-13.06, -12.86, 4.44, 5.26],
 ];
+// On 2F the void takes in what is under the balconies of the floors above.
+export const indoors2 = [
+    [9.71, 14.88, -4.21, 4.87],
+    [9.71, 14.28, 4.9, 6.87],
+    [8.96, 11.32, -4.21, -4.12],
+    [5.76, 8.34, 13.14, 13.21],
+    [2.6, 5.16, 13.14, 13.21],
+    [-1.22, 1.21, 4.38, 6.87],
+    [-3.35, -1.32, 4.38, 6.86],
+];
 // Above the parapets of the service balconies: the window over the end of each.
 export const over = [
     [-1.17, -1, 6.54, 6.67],

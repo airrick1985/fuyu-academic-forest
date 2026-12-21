@@ -269,6 +269,32 @@ body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-no
     #pick-plan{height:160px}
     #pick-floors{grid-template-rows:repeat(7,28px);gap:3px 4px}
 }
+/* Lets a drag through to the model. Placed clear of the buttons on desktops and tablets. */
+#compass{
+    position:fixed;right:3vw;bottom:88px;width:78px;height:78px;pointer-events:none;border-radius:50%;
+    background:#faf9f4e8;border:1px solid #fff9;backdrop-filter:blur(12px);box-shadow:0 8px 30px #17252a22;
+}
+#compass[hidden]{display:none}
+#compass .rim{fill:none;stroke:#294e4338}
+#compass .tip{fill:#b8691c}
+#compass .tail{fill:#a9b5ac}
+#compass text{font:500 13px "PingFang TC","Microsoft JhengHei",sans-serif;fill:#52665f;text-anchor:middle;dominant-baseline:central}
+#compass text:first-of-type{font-size:17px;font-weight:700;fill:#9c5410}
+body.embedded #compass{transition:opacity .32s}
+body.scanning #compass{opacity:0;transition:none}
+body:is(.failed,.ui-hidden) #compass{display:none}
+.flying #compass{bottom:140px}
+@media(max-width:1070px){#compass{bottom:140px}}
+@media(max-width:880px){.flying #compass{bottom:240px}}
+@media(max-width:630px){#compass{display:none}}
+@media(min-width:631px) and (max-width:760px){.plan-open #compass{bottom:170px}}
+/* Short screens: out of the way of the panels that open on the right. The
+   list of units closes for them below 1280 px, which leaves the left side free. */
+@media(max-height:600px) and (min-width:1280px){body:is(.photo,:has(.xs-toggle[aria-expanded=true])) #compass{right:calc(3vw + 372px);bottom:160px}}
+@media(max-height:720px) and (min-width:1280px){body.photo:has(.xs-toggle[aria-expanded=true]) #compass{right:calc(3vw + 372px);bottom:160px}}
+@media(max-height:720px) and (min-width:631px) and (max-width:1279px){
+    body.photo:has(.xs-toggle[aria-expanded=true]) #compass{left:3vw;right:auto;top:92px;bottom:auto;width:60px;height:60px}
+}
 </style>
 <link rel="stylesheet" href="../../css/solar.css">
 </head><body>
@@ -312,6 +338,10 @@ body.picking #layout,body.ui-hidden #plan-note,body:is(.flying,.failed) #plan-no
     </svg>
     <span>自動旋轉</span>
 </button>
+<svg id="compass" viewBox="-46 -46 92 92" role="img" aria-label="指北針" hidden>
+    <circle class="rim" r="22"/><g><path class="tip" d="M0-20 6.5 0h-13Z"/><path class="tail" d="M0 20 6.5 0h-13Z"/></g>
+    <text>北</text><text>東</text><text>南</text><text>西</text>
+</svg>
 <div id="pick-bar">
 <button id="pick" type="button" aria-expanded="false" aria-controls="pick-panel" title="選擇戶別與樓層" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
@@ -386,5 +416,5 @@ function showModelError(error) {
     document.querySelector('output').textContent = '模型載入失敗，請確認瀏覽器支援 WebGL 並重新開啟。';
 }
 </script>
-<script type="module">import('./viewer.js?v=60').catch(showModelError)</script>
+<script type="module">import('./viewer.js?v=61').catch(showModelError)</script>
 </body></html>

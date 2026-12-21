@@ -1,11 +1,12 @@
 import { reveal } from './reveal.js';
+import { turnCompass } from './compass.js';
 import { freeCamera } from './free-camera.js?v=3';
 import { blendPlan, blendPose, blocked, detour, planPose, unitPose } from './units.js';
-import { cutLevel, interiorPlan } from './interior.js?v=27';
+import { cutLevel, interiorPlan } from './interior.js?v=29';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=2';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=17';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=18';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });
@@ -137,8 +138,6 @@ const plan = (x, y, z) =>
 const gardenLights = [
     [15.91, -1.985, 4, 4.5],
     [15.91, 2.295, 4, 4.5],
-    [-23.39, -5.71, 2.1, 7],
-    [-20.5, -1.8, 1.7, 4],
     [23.6, -2.17, 1.36, 4.6],
 ].map(([x, y, z, power]) => {
     const lamp = new T.PointLight(0xffc586, 0, 8, 2);
@@ -839,6 +838,7 @@ function draw() {
     } else {
         d = presetCamera(photoFov);
     }
+    turnCompass(cam);
     sc.fog.near = d + 22;
     sc.fog.far = d + 135;
     if (r.shadowMap.needsUpdate && d < 75) frame(0);
@@ -1099,6 +1099,7 @@ async function loadModel() {
     });
     photoToggle.hidden = false;
     uiToggle.hidden = false;
+    document.querySelector('#compass').removeAttribute('hidden');
     document.querySelector('#pick').hidden = false;
     if (embedded) window.frameElement.dispatchEvent(new Event('modelready'));
     window.ready = true;

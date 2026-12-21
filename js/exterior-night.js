@@ -22,6 +22,7 @@ export function nightLevels(minute = 1200) {
 // as scripts/xuesen/build.py. No dependence on the viewer's orbit or map zoom.
 export const nightFunctions = /* glsl */ `
 uniform vec3 xsCircuits; // balcony, screens, crown
+uniform sampler2D xsGarden; // Path lights, tree lights
 float xsPool(float distanceToLight, float radius) {
     float t = distanceToLight / radius;
     return exp(-t*t);
@@ -128,6 +129,72 @@ const flood = /* glsl */ `
     }
 `;
 
+// The garden on the W and S side and the round table towards the creek, in
+// plan metres. No drawing has lights for it: these are placed by eye, low along
+// the paths, the deck and the pebble walls, and at the foot of the trees. The
+// standing stone in the pool has none, and its material takes none of this.
+// The third number is the height of the ground.
+const pathLights = [
+    // Stepping stones from the plaza to the round table, and their W branch
+    [-18.6, -4.2, -0.2], [-19.5, -2.3, -0.15], [-18.9, -0.6, -0.23], [-20.2, 0.8, -0.23], [-18.7, 1.9, -0.23], [-18.6, 3.7, -0.23], [-16.7, 3.9, -0.23], [-16.2, 5.6, -0.23],
+    [-14.6, 5.6, -0.23], [-13.8, 7.4, -0.23], [-21.7, 0.5, -0.23], [-23.4, 0, -0.23], [-10, 11.3, -0.2], [-8.4, 12.5, -0.23],
+    // Path up to the deck, and round the deck
+    [-25.3, -1.2, 0.1], [-26.9, -3.1, 0.38], [-28.7, -2.9, 0.38], [-29.1, -5, 0.38], [-30.6, -6.3, 0.38], [-29.2, -7.7, 0.38], [-31.7, -9, 0.38], [-32.7, -10.9, 0.38],
+    [-31.8, -12.4, 0.38], [-29.7, -13.1, 0.37], [-28.2, -13.8, 0.38], [-25.8, -13.4, 0.38], [-27, -8.4, 0.38], [-26, -9.7, 0.38], [-25.6, -11.5, 0.38],
+    // Pebble walls beside the pool and the plaza
+    [-23.8, -2, 0.38], [-24.1, -4.1, 0.38], [-24.4, -7.2, 0.38], [-24.3, -8.9, -0.23], [-24.6, -12.6, -0.15], [-23.7, -14.6, -0.15], [-22.2, -16.4, -0.23],
+    // Plaza and the walk along the S side
+    [-20.4, -5.6, -0.23], [-18.5, -8.6, -0.15], [-18.8, -11.6, -0.15], [-17.7, -14.3, -0.12], [-15.6, -15.8, -0.04], [-12, -17.2, -0.07], [-8, -15.9, -0.07], [-4, -17.2, -0.07],
+    [0, -15.9, 0.01], [4, -17.2, -0.07], [8, -15.9, 0.01], [12, -17.2, -0.07],
+    // Round table, the tree beside it and the walk to the building
+    [-12.2, 8.5, -0.16], [-11, 10.1, -0.16], [-9, 9.4, -0.16], [-9.6, 6.9, -0.14], [-8.3, 9.2, -0.14], [-6, 9.6, -0.14], [-7.1, 11.3, -0.14], [-5.5, 7, -0.23], [-5.5, 11.8, -0.2],
+];
+const treeLights = [
+    [-17.7, 2.7], [-21, 1.4], [-18.4, 0], [-19.9, -2.9], [-17.4, -4.7], [-22.3, -1], [-25.1, -3.1], [-31.6, -6.3], [-24.9, -7.4],
+    [-30.5, -10.9], [-34.4, -13.6], [-34.5, -9.1], [-25.6, -14.4], [-27.3, -16.4], [-23.7, -16.8], [-16.4, -7.8], [-18.1, -10.8],
+    [-17.6, -13.7], [-14.4, 7.6], [-12.4, 10.1], [-9.5, 12.3], [-7.3, 10.4],
+    [-14, -14.9], [-10, -14.9], [-6, -14.9], [-2, -14.9], [1.6, -14.1], [6, -14.1], [9.6, -14.1], [13.6, -14.1],
+    [-19.9, -17.7], [-15.9, -17.7], [-11.9, -17.7], [-7.9, -17.7], [-3.9, -17.7], [0.1, -17.7], [4.1, -17.7], [8.1, -17.7], [12.1, -17.7],
+];
+const pathReach = 0.85, treeReach = 1.25;
+const site = { x: -38, y: -21, width: 54, height: 37, cell: 0.2 };
+
+// One look-up in a map of the garden instead of a light for each: the number
+// of them costs nothing, and the rest of the model is not lit through walls.
+export function gardenMap(THREE) {
+    const w = Math.round(site.width / site.cell), h = Math.round(site.height / site.cell);
+    const light = new Float32Array(w * h * 2);
+    const add = (lamps, reach, channel) => {
+        for (const [x, y] of lamps) {
+            const u = (x - site.x) / site.cell - 0.5, v = (y - site.y) / site.cell - 0.5, r = (2.4 * reach) / site.cell;
+            for (let j = Math.max(0, Math.ceil(v - r)); j <= Math.min(h - 1, v + r); j++)
+                for (let i = Math.max(0, Math.ceil(u - r)); i <= Math.min(w - 1, u + r); i++)
+                    light[(j * w + i) * 2 + channel] += Math.exp(-((i - u) ** 2 + (j - v) ** 2) * (site.cell / reach) ** 2);
+        }
+    };
+    add(pathLights, pathReach, 0);
+    add(treeLights, treeReach, 1);
+    const map = new THREE.DataTexture(Uint8Array.from(light, (v) => Math.min(1, v) * 255), w, h, THREE.RGFormat);
+    map.minFilter = map.magFilter = THREE.LinearFilter;
+    map.unpackAlignment = 1;
+    map.needsUpdate = true;
+    return map;
+}
+
+const garden = (leaf) => /* glsl */ `
+    if (p.x<15. && z<9.) {
+        vec2 lit = texture2D(xsGarden, (p-vec2(${site.x}.,${site.y}.))/vec2(${site.width}.,${site.height}.)).rg;
+        float low = lit.r*xsPool(z-.1,${leaf ? '1.1' : '.8'});
+        // The beam of a tree light opens on its way up, and fades in the crown.
+        float up = max(0.,z), beam = pow(lit.g,1./(1.+.42*up))/(1.+.055*up*up);
+        outgoingLight += xsNight*diffuseColor.rgb*(${
+            leaf
+                ? 'vec3(1.5,1.08,.52)*(low*.31+beam*.29)+vec3(.04,.047,.046)'
+                : 'vec3(1.3,.84,.42)*(low*.95+lit.g*xsPool(z,1.)*.1)+vec3(.012,.014,.017)'
+        });
+    }
+`;
+
 const planting = /* glsl */ `
     if (p.x>14.) {
         float d = length(vec2((p.x-17.7)*.76,mod(p.y-4.29,4.)-2.));
@@ -177,7 +244,21 @@ export function nightShader(name) {
             `;
             break;
         case 'Honed stone':
-            effect = flood;
+            effect = flood + garden(false);
+            break;
+        case 'Banded granite':
+        case 'Granite promenade':
+        case 'Garden stepping stones':
+        case 'Garden gravel':
+        case 'Garden cut stone':
+        case 'Garden rock':
+        case 'Pool coping':
+        case 'Deck boards':
+            effect = garden(false);
+            break;
+        case 'Lawn':
+        case 'Hedges':
+            effect = garden(true);
             break;
         case 'Lobby marble':
             // The piers stay grey beside the lit fins.
@@ -208,7 +289,7 @@ export function nightShader(name) {
             break;
         default:
             if (name !== 'Bark' && !/^(T\d+ |Planting )/.test(name)) return '';
-            effect = planting;
+            effect = planting + garden(true);
     }
     if (['Interior glass', 'Insulated glass', 'Graphite tile', 'Graphite flute', 'Reveals', 'Aluminium'].includes(name))
         effect += balcony(name === 'Aluminium');
@@ -235,6 +316,16 @@ export function balconyLamps(THREE, uniforms) {
         }
         for (const sign of [-1, 1]) if (floor >= 3) lamp(14.465, 0.15 + sign * 0.965, h);
     }
+    return coronas(THREE, uniforms, positions, 0.47, 5, 'xsCircuits.x');
+}
+
+// The path lights of the garden are set in the ground. By day there is nothing to see of them: no drawing shows them.
+export function gardenLamps(THREE, uniforms) {
+    const positions = pathLights.flatMap(([x, y, z]) => [0.8417 * x + 0.53995 * y, z + 1.08, 0.53995 * x - 0.8417 * y]);
+    return coronas(THREE, uniforms, positions, 0.34, 2, '.7');
+}
+
+function coronas(THREE, uniforms, positions, width, least, strength) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     const material = new THREE.ShaderMaterial({
@@ -252,7 +343,7 @@ export function balconyLamps(THREE, uniforms) {
                 mat4 vp = projectionMatrix*modelViewMatrix;
                 gl_Position = vp*vec4(position,1.);
                 float scale = length(vec3(vp[0].y,vp[1].y,vp[2].y));
-                gl_PointSize = clamp(.47*pixels*scale/gl_Position.w, 5., 96.);
+                gl_PointSize = clamp(${width.toFixed(2)}*pixels*scale/gl_Position.w, ${least}., 96.);
             }`,
         fragmentShader: `
             #include <clipping_planes_pars_fragment>
@@ -267,7 +358,7 @@ export function balconyLamps(THREE, uniforms) {
                 vec2 p=gl_PointCoord-.5;
                 float r=dot(p,p);
                 vec3 glow=vec3(1.,.93,.81)*exp(-205.*r)+vec3(.48,.236,.086)*exp(-23.*r);
-                gl_FragColor=vec4(glow,xsNight*xsCircuits.x);
+                gl_FragColor=vec4(glow,xsNight*${strength});
             }`,
     });
     const lights = new THREE.Points(geometry, material);

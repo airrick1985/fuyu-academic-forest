@@ -2,7 +2,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { bearing, exists, floorLevel, storey, units } from './units.js';
-import { bays, glazed, groundSize, indoors, indoors1, over } from './interior-boxes.js?v=14';
+import { bays, glazed, groundSize, indoors, indoors1, indoors2, over } from './interior-boxes.js?v=15';
 
 // One furnished storey, cut 1.7 m above its floor, shown on whichever floor is
 // open. That is 20 cm over the sills of the bathroom windows. Built by
@@ -10,7 +10,7 @@ import { bays, glazed, groundSize, indoors, indoors1, over } from './interior-bo
 // and night and ignores the lights of the exterior, except for the facade tiles.
 // The same storey with its walls at full height is a second model, `tall-*`,
 // fetched when someone first asks for it. It takes the place of the first.
-const version = 'v=22';
+const version = 'v=24';
 // The offline file bundles this module without an address of its own. It has no
 // layouts to load, but must still start.
 const base = new URL('./interior/', import.meta.url ?? location.href);
@@ -19,7 +19,7 @@ const cut = 1.7; // CUT in scripts/xuesen/interior/extract.py
 const casting = 7; // Layer of everything that can stand between the sun and a room
 const full = 3; // TALL in shell.py, the underside of the slab above
 const beams = .647; // The exterior model is then cut this much higher, right under its beams, but for what runs past them
-const standing = new Set(['Ivory ceramic', 'Champagne bronze', 'Bronze blades', 'Shadow joint']);
+const standing = new Set(['Ivory ceramic', 'Lobby marble', 'Champagne bronze', 'Bronze blades', 'Shadow joint']);
 export const cutLevel = (floor) => floorLevel(floor) + lift + cut - .012;
 // Groups of the model by the floors they show on. The rest is on every floor.
 const shown = {
@@ -60,6 +60,7 @@ const cutAway = { value: null };
     };
     paint(indoors, everyFloor);
     paint(indoors1, on1F);
+    paint(indoors2, on2F);
     paint(bays, from2F);
     paint(over, overParapet);
     paint(terraces[2], on2F);
