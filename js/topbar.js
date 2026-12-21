@@ -460,6 +460,17 @@
     resetIdleTimer();
   }
 
+  // ===== 驚喜包：節慶換裝／待機展演／成交祝賀（見 js/surprises.js）=====
+  // 腳本掛在 head，只載入一次；SPA 換頁後本檔重跑時改呼叫 refresh() 套用到新頁面。
+  if (window.FYSurprises) {
+    window.FYSurprises.refresh();
+  } else if (!window._fySurprisesRequested) {
+    window._fySurprisesRequested = true;
+    const surprises = document.createElement('script');
+    surprises.src = 'js/surprises.js?v=1.0.0';
+    document.head.appendChild(surprises);
+  }
+
   // ===== ANXI 安熙智慧設計 專屬廣告 (彩蛋與水印) =====
   if (!window._anxiAdLoaded) {
     window._anxiAdLoaded = true;
