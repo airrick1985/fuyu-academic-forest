@@ -1,7 +1,7 @@
 // Run with node --test scripts/xuesen/solar.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sunPosition, daylight, sunlight, taipeiNow } from '../../js/solar.js';
+import { sunPosition, daylight, skylight, sunlight, taipeiNow } from '../../js/solar.js';
 
 test('Taiwan civil time across leap day and year rollover', () => {
     assert.deepEqual(taipeiNow(Date.UTC(2028, 1, 28, 16)), { date: Date.UTC(2028, 1, 29), minute: 0 });
@@ -36,4 +36,13 @@ test('Continuous unit direction, no direct light below horizon, even at midnight
     }
     const next = sunlight(Date.UTC(2026, 5, 22), 0);
     for (const k of ['east', 'north', 'up']) assert.ok(Math.abs(prev[k] - next[k]) < 1e-12);
+});
+
+test('Simulation off: no direct sun or warmth, only plain day or night', () => {
+    const date = Date.UTC(2026, 5, 21);
+    for (const [minute, dusk] of [[540, 0], [1080, 0], [1200, 1]]) {
+        const p = skylight(sunlight(date, minute));
+        assert.deepEqual([p.strength, p.warmth, p.dusk, p.fill], [0, 0, dusk, 1 - dusk]);
+        assert.ok(p.up < 0);
+    }
 });

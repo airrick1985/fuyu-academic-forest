@@ -1,4 +1,4 @@
-import { daylight, dayMs, sunlight, taipeiNow } from './solar.js';
+import { daylight, dayMs, skylight, sunlight, taipeiNow } from './solar.js';
 
 const clock = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const directions = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
@@ -7,6 +7,7 @@ export function solarControls(host, change, map = false) {
     let { date } = taipeiNow();
     let minute = 540;
     let active = !map;
+    let lit = true; // Direct sun and its shadows
     let previousDate;
     let frame = 0;
     host.innerHTML = `
@@ -16,6 +17,9 @@ export function solarControls(host, change, map = false) {
           日照模擬<span class="xs-summary"></span><i></i>
         </button>
         <section id="xs-panel" aria-label="基地日照模擬" hidden>
+          ${map ? '' : `<div class="xs-line xs-power"><span id="xs-power-label">日照光影</span>
+            <button type="button" class="xs-switch" role="switch" aria-checked="true" aria-labelledby="xs-power-label"></button></div>`}
+          <fieldset aria-label="日期與時間">
           <div class="xs-line xs-top"><span>新竹 · 台灣時間 UTC+8</span>
             <button type="button" class="xs-now">現在</button></div>
           <div class="xs-line">
@@ -32,6 +36,7 @@ export function solarControls(host, change, map = false) {
             <div>方位角 <span title="由真北順時針計算"></span></div>
             <div>高度角 <span></span></div>
           </div>
+          </fieldset>
           ${map ? '<button type="button" class="xs-reset">恢復底圖光線</button>' : ''}
         </section>`;
     const $ = (query) => host.querySelector(query);
@@ -65,14 +70,16 @@ export function solarControls(host, change, map = false) {
         time.value = minute;
         time.setAttribute('aria-valuetext', clock(minute));
         $('.xs-hour strong').textContent = clock(minute);
-        $('.xs-summary').textContent = active
+        $('.xs-summary').textContent = !lit
+            ? '已關閉'
+            : active
             ? picker.value.slice(5).replace('-', '/') + '　' + clock(minute)
             : '';
         const bearing = (Math.round(solar.azimuth * 10) / 10) % 360;
         $('.xs-stats span').textContent =
             directions[Math.round(bearing / 45) % 8] + ' ' + bearing.toFixed(1) + '°';
         $('.xs-stats div:last-child span').textContent = solar.elevation.toFixed(1) + '°';
-        if (active) change({ ...solar, minute });
+        if (active) change({ ...(lit ? solar : skylight(solar)), minute });
     }
     function queue() {
         if (!frame) frame = requestAnimationFrame(render);
@@ -108,6 +115,13 @@ export function solarControls(host, change, map = false) {
         minute = time.valueAsNumber;
         queue();
     };
+    if (!map)
+        $('.xs-switch').onclick = (e) => {
+            lit = !lit;
+            e.currentTarget.setAttribute('aria-checked', String(lit));
+            $('fieldset').disabled = !lit;
+            queue();
+        };
     if (map)
         $('.xs-reset').onclick = () => {
             active = false;

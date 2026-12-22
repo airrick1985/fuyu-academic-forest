@@ -77,3 +77,10 @@ export function sunlight(date, minute) {
     p.strength = 2.7 * smooth(0, 5, p.elevation) * (0.34 + 0.66 * smooth(0, 32, p.elevation));
     return p;
 }
+
+// The simulation switched off: even light without direct sun, shadows or twilight.
+// The sun is put below the ground, which also clears its disc and its glints.
+export function skylight({ dusk }) {
+    const night = Number(dusk > 0.5);
+    return { east: 0, north: 0, up: -1, dusk: night, warmth: 0, strength: 0, fill: 1 - night };
+}

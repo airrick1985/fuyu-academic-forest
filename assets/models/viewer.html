@@ -296,7 +296,7 @@ body:is(.failed,.ui-hidden) #compass{display:none}
     body.photo:has(.xs-toggle[aria-expanded=true]) #compass{left:3vw;right:auto;top:92px;bottom:auto;width:60px;height:60px}
 }
 </style>
-<link rel="stylesheet" href="../../css/solar.css">
+<link rel="stylesheet" href="../../css/solar.css?v=2">
 </head><body>
 <header><b>富宇學森</b><small>THE ACADEMIC FOREST</small></header>
 <output>載入建築模型中</output>
@@ -416,5 +416,5 @@ function showModelError(error) {
     document.querySelector('output').textContent = '模型載入失敗，請確認瀏覽器支援 WebGL 並重新開啟。';
 }
 </script>
-<script type="module">import('./viewer.js?v=61').catch(showModelError)</script>
+<script type="module">import('./viewer.js?v=62').catch(showModelError)</script>
 </body></html>

@@ -451,10 +451,11 @@ export function setSunlight({ sun, hemi, exterior }, light, map = false) {
     sun.position.copy(sun.target.position).addScaledVector(direction, 200);
     sun.intensity = strength;
     sun.color.set(0xfff3e0).lerp(new THREE.Color(0xff9755), warmth);
-    hemi.intensity = 2.45 - dusk * 1.47;
+    hemi.intensity = 2.45 - dusk * 1.47 + (light.fill ?? 0) * 1.45; // Makes up for the sun when it is off
     hemi.color
         .set(0xe6eeff)
         .lerp(new THREE.Color(0xffdec4), warmth * 0.36)
+        .lerp(new THREE.Color(0xf5f1ec), light.fill ?? 0)
         .lerp(new THREE.Color(0xcad8ff), dusk);
     return levels;
 }

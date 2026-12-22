@@ -7,8 +7,8 @@
  * 這支是 ES module，只會執行一次；SPA 切頁回來時由 js/spa-router.js 呼叫 window.initGoogleMap3D() 重新啟動。
  */
 import * as THREE from '../assets/vendor/three/three.module.min.js';
-import { finishExterior, setSunlight } from './exterior-materials.js?v=18';
-import { solarControls } from './solar-controls.js?v=2';
+import { finishExterior, setSunlight } from './exterior-materials.js?v=19';
+import { solarControls } from './solar-controls.js?v=3';
 import { site as solarSite } from './solar.js';
 import { GLTFLoader } from '../assets/vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../assets/vendor/three/addons/loaders/DRACOLoader.js';

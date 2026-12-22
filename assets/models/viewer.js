@@ -5,8 +5,8 @@ import { blendPlan, blendPose, blocked, detour, planPose, unitPose } from './uni
 import { cutLevel, interiorPlan } from './interior.js?v=29';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
-import { solarControls } from '../../js/solar-controls.js?v=2';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=18';
+import { solarControls } from '../../js/solar-controls.js?v=3';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=19';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.183",
-  "timestamp": 1797869689817,
-  "generatedAt": "2026-12-21T16:14:49.817Z",
+  "version": "1.0.185",
+  "timestamp": 1797925759067,
+  "generatedAt": "2026-12-22T07:49:19.067Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "81c8b641b829",
-      "size": 40870,
-      "mtime": 1797868442847.5068
+      "hash": "f9c5c6111bfe",
+      "size": 41107,
+      "mtime": 1797925686466.1904
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1379,14 +1379,14 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "fa433b99eb81",
-      "size": 29046,
-      "mtime": 1797866527775.7798
+      "hash": "36716e90c195",
+      "size": 29050,
+      "mtime": 1797925686444.8523
     },
     "assets/models/viewer.js": {
-      "hash": "c87f81176a4a",
+      "hash": "aeb8f802ef34",
       "size": 47642,
-      "mtime": 1797869402240.759
+      "mtime": 1797925686438.9678
     },
     "assets/models/xuesen.glb": {
       "hash": "b2a145e37682",
@@ -1549,9 +1549,9 @@
       "mtime": 1796896844235.0764
     },
     "css/solar.css": {
-      "hash": "14e0748a05f9",
-      "size": 6250,
-      "mtime": 1797507926536.2534
+      "hash": "19f4d682cf39",
+      "size": 7461,
+      "mtime": 1797925669639.7864
     },
     "css/surprises.css": {
       "hash": "2e4d4aff7e2d",
@@ -1599,9 +1599,9 @@
       "mtime": 1784966939509.4324
     },
     "js/exterior-materials.js": {
-      "hash": "71d17c096265",
-      "size": 19870,
-      "mtime": 1797868390266.4104
+      "hash": "6cf32332e52d",
+      "size": 19994,
+      "mtime": 1797925758792.2334
     },
     "js/exterior-night.js": {
       "hash": "7a6d547ce39f",
@@ -1614,9 +1614,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "26b62459eb5c",
+      "hash": "2bc8958d858b",
       "size": 68583,
-      "mtime": 1797868323255.6377
+      "mtime": 1797925686437.3843
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",
@@ -1624,14 +1624,14 @@
       "mtime": 1797671802622.0151
     },
     "js/solar-controls.js": {
-      "hash": "9249a6fa71f3",
-      "size": 5340,
-      "mtime": 1797575131971.91
+      "hash": "9d1afc43770c",
+      "size": 6007,
+      "mtime": 1797925669638.1902
     },
     "js/solar.js": {
-      "hash": "59ee3c9c3543",
-      "size": 3350,
-      "mtime": 1797693754479.2678
+      "hash": "033f62fbb5ce",
+      "size": 3687,
+      "mtime": 1797925669638.5422
     },
     "js/spa-router.js": {
       "hash": "9656c2a6c805",

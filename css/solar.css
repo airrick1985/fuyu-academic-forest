@@ -83,6 +83,62 @@
     align-items: center;
     justify-content: space-between;
 }
+.xs-solar fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    transition: opacity 0.2s;
+}
+.xs-solar fieldset:disabled {
+    opacity: 0.38;
+}
+.xs-solar fieldset:disabled :is(button, input) {
+    pointer-events: none;
+}
+.xs-solar .xs-power {
+    font-size: 14px;
+    font-weight: 600;
+    padding-bottom: 10px;
+    margin-bottom: 11px;
+    border-bottom: 1px solid #203d3520;
+}
+.xs-solar .xs-switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    border-radius: 28px;
+    background: #a3aea7;
+    transition: background 0.2s;
+}
+/* A larger target for fingers. */
+.xs-solar .xs-switch::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+.xs-solar .xs-switch::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 4px #1c372f55;
+    transition: transform 0.2s;
+}
+.xs-solar .xs-switch[aria-checked='true'] {
+    background: var(--xs-accent);
+}
+.xs-solar .xs-switch[aria-checked='true']::after {
+    transform: translateX(20px);
+}
+.xs-solar .xs-switch:focus-visible {
+    outline: 2px solid #a16a29;
+    outline-offset: 2px;
+}
 .xs-solar .xs-top {
     font-size: 12px;
     color: #50665c;
