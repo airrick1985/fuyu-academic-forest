@@ -167,6 +167,20 @@ class OpeningTest(unittest.TestCase):
         self.assertAlmostEqual(float(top.max()), 53.70, places=3)
         self.assertAlmostEqual(float(next(plan_triangles("Champagne bronze"))[:, :, 2].max()), 50.70, places=3)
 
+    def test_grey_piers_and_light_corner(self):
+        """B303, B304: grey tile beside the light wells. The band on the corner pier by the service wing is light."""
+        for y0, y1 in [(4.27, 5.23), (-14.23, -13.27)]:
+            for name, there in [("Champagne bronze", False), ("Graphite flute", True)]:
+                found = False
+                for t in plan_triangles(name):
+                    x, y, _ = t.mean(axis=1).T
+                    found |= bool(((x > -5.56) & (x < -5.08) & (y > y0) & (y < y1)).any())
+                self.assertEqual(found, there, (name, y0))
+        for name, there in [("Reveals", False), ("Ivory ceramic", True)]:
+            faces = np.concatenate([t.mean(axis=1) for t in plan_triangles(name)])
+            x, y, z = faces.T
+            self.assertEqual(bool(((abs(x + 4.6125) < 0.05) & (y > 11.8) & (y < 14.17) & (z > 3.4) & (z < 4.2)).any()), there, name)
+
     def test_crowns_have_no_rails(self):
         """B301-B304: between the uprights over the roof lie the top beam and, on SE only, two thin rods."""
         lying = np.concatenate([t for name in ("Aluminium", "Crown uplight", "Bronze blades", "Graphite flute")

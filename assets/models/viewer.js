@@ -2,7 +2,7 @@ import { reveal } from './reveal.js';
 import { turnCompass } from './compass.js';
 import { freeCamera } from './free-camera.js?v=3';
 import { blendPlan, blendPose, blocked, detour, planPose, unitPose } from './units.js';
-import { cutLevel, interiorPlan } from './interior.js?v=29';
+import { cutLevel, interiorPlan } from './interior.js?v=30';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=3';
@@ -1036,7 +1036,7 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=31');
+        : await loader.loadAsync('./xuesen.glb?v=32');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;

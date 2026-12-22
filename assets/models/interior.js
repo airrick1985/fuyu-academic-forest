@@ -10,7 +10,7 @@ import { bays, glazed, groundSize, indoors, indoors1, indoors2, over } from './i
 // and night and ignores the lights of the exterior, except for the facade tiles.
 // The same storey with its walls at full height is a second model, `tall-*`,
 // fetched when someone first asks for it. It takes the place of the first.
-const version = 'v=24';
+const version = 'v=25';
 // The offline file bundles this module without an address of its own. It has no
 // layouts to load, but must still start.
 const base = new URL('./interior/', import.meta.url ?? location.href);

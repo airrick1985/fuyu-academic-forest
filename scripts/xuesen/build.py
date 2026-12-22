@@ -628,7 +628,8 @@ S.row(2.5375, 14.08, 12.51, [(3.46, 4.96), (6.04, 8.24, "W32"), (8.79, 10.09), (
 S.beam(8.34, 14.08, 12.51, 12.95, wide=0.10)
 S.pier(-8.54, -7.91, 13.40, 14.22)
 for u, back, front in [(-10.38, 13.34, 14.22), (-5.31, 13.275, 14.22), (11.97, 11.79, 13.32)]:
-    S.block(copper, u - 0.222, u + 0.222, back, front, 4.17, 50.7)
+    # B303: the one beside A7's notch is upright grey tile, the others bronze.
+    S.block(grey if u == -5.31 else copper, u - 0.222, u + 0.222, back, front, 4.17, 50.7)
 # The column beside A6 stands clear of its balcony parapet.
 for u, back in [(0.15, 12.35), (10.74, 12.16)]:
     S.pier(u - 0.3, u + 0.3, back, 13.31, 53.7)
@@ -690,7 +691,7 @@ N.row(-12.87, -7.78, 4.43, [(-11.61, -10.61)])
 N.beam(-12.89, -7.92, 4.43, 4.875, wide=0.10)
 N.flank(-7.92, -5.55, 5.13, 4.2, 50.7)
 N.block(copper, -10.61, -10.16, 4.38, 5.22, 4.19, 50.7)
-N.block(copper, -5.55, -5.1, 4.275, 5.22, 4.19, 50.7)
+N.block(grey, -5.55, -5.1, 4.275, 5.22, 4.19, 50.7)  # B304: upright grey tile, not bronze
 N.pier(-8.54, -7.91, 4.40, 5.22)
 # On 2F this wall stands beside the void over the ramp and has no window. Its
 # draws keep the lit windows in place.
@@ -971,7 +972,11 @@ band = union_all(
         box(-4.65, 4.43, -4.6125, 14.175) | box(-4.6125, 4.43, -3.92, 14.175),
     ]
 ).difference(box(-7.6375, 2.88, -6.2875, 4.275))
-prism(dark, band, 3.40, 4.2)
+# Where it crosses the ivory corner pier beside the service wing it is light tile
+# too, as asked for by the client. B302 has the metal run on over part of the pier.
+capped = box(-4.7, 11.775, -3.9, 14.2)
+prism(dark, band - capped, 3.40, 4.2)
+prism(white, band & capped, 3.40, 4.2)
 prism(roof, passage, -0.94, -0.05, 0.6, underside=False)
 # 5/21 plan positions. DW6 runs from its door jamb to the corner pier.
 for side, d, a, b, tag in [

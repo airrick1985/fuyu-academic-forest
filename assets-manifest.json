@@ -1,7 +1,7 @@
 {
-  "version": "1.0.185",
-  "timestamp": 1797925759067,
-  "generatedAt": "2026-12-22T07:49:19.067Z",
+  "version": "1.0.186",
+  "timestamp": 1797934904200,
+  "generatedAt": "2026-12-22T10:21:44.200Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "f9c5c6111bfe",
-      "size": 41107,
-      "mtime": 1797925686466.1904
+      "hash": "a27649b8b540",
+      "size": 41447,
+      "mtime": 1797934903995.5522
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1239,14 +1239,14 @@
       "mtime": 1797857969547.553
     },
     "assets/models/interior/day-s.webp": {
-      "hash": "5f2a85757003",
-      "size": 504888,
-      "mtime": 1797869647794.01
+      "hash": "284b3fa30e68",
+      "size": 498862,
+      "mtime": 1797934880318.7585
     },
     "assets/models/interior/day.webp": {
-      "hash": "f4efd2519522",
-      "size": 1079664,
-      "mtime": 1797869646987.1162
+      "hash": "7c3245e560d6",
+      "size": 1073102,
+      "mtime": 1797934879948.2754
     },
     "assets/models/interior/deck.webp": {
       "hash": "da7faf94b44e",
@@ -1254,9 +1254,9 @@
       "mtime": 1797857969502.0786
     },
     "assets/models/interior/floor.glb": {
-      "hash": "ae71a0afb316",
-      "size": 1796772,
-      "mtime": 1797869585798.6492
+      "hash": "effe0d0f29a5",
+      "size": 1797116,
+      "mtime": 1797934844791.8022
     },
     "assets/models/interior/floor.webp": {
       "hash": "61d2080e39dc",
@@ -1284,14 +1284,14 @@
       "mtime": 1797856291231.0796
     },
     "assets/models/interior/night-s.webp": {
-      "hash": "60345e91d008",
-      "size": 600414,
-      "mtime": 1797869652680.6777
+      "hash": "421ff9900aec",
+      "size": 596102,
+      "mtime": 1797934883142.241
     },
     "assets/models/interior/night.webp": {
-      "hash": "8a579736cac2",
-      "size": 1340100,
-      "mtime": 1797869651646.1577
+      "hash": "a9708b7f8092",
+      "size": 1334468,
+      "mtime": 1797934882745.6326
     },
     "assets/models/interior/oak.webp": {
       "hash": "d9524d03af1f",
@@ -1309,29 +1309,29 @@
       "mtime": 1797857969398.9194
     },
     "assets/models/interior/tall-day-s.webp": {
-      "hash": "0d50aecd0230",
-      "size": 430172,
-      "mtime": 1797869649950.1052
+      "hash": "b8953654cf5d",
+      "size": 438000,
+      "mtime": 1797934882253.9465
     },
     "assets/models/interior/tall-day.webp": {
-      "hash": "bff544b6397a",
-      "size": 946724,
-      "mtime": 1797869649380.9458
+      "hash": "3998ba448d60",
+      "size": 960504,
+      "mtime": 1797934881896.1438
     },
     "assets/models/interior/tall-floor.glb": {
-      "hash": "a27dfa6b2878",
-      "size": 1717712,
-      "mtime": 1797869586662.6816
+      "hash": "b04d0121f44a",
+      "size": 1716896,
+      "mtime": 1797934855741.5361
     },
     "assets/models/interior/tall-night-s.webp": {
-      "hash": "259176a534cc",
-      "size": 528626,
-      "mtime": 1797869655541.6667
+      "hash": "73b1c3b765dc",
+      "size": 533416,
+      "mtime": 1797934884909.2139
     },
     "assets/models/interior/tall-night.webp": {
-      "hash": "627e988c47fa",
-      "size": 1160480,
-      "mtime": 1797869654925.207
+      "hash": "1560caf32c05",
+      "size": 1172360,
+      "mtime": 1797934884501.0537
     },
     "assets/models/interior/tile.webp": {
       "hash": "6f52ed414bcf",
@@ -1341,12 +1341,12 @@
     "assets/models/interior-boxes.js": {
       "hash": "d961c165d627",
       "size": 6342,
-      "mtime": 1797869535722.8167
+      "mtime": 1797934811563.3264
     },
     "assets/models/interior.js": {
-      "hash": "a083398a70ad",
+      "hash": "6e6824be32b6",
       "size": 33134,
-      "mtime": 1797869402232.1804
+      "mtime": 1797934903971.457
     },
     "assets/models/light/city.jpg": {
       "hash": "1996a621d7de",
@@ -1379,19 +1379,19 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "36716e90c195",
+      "hash": "42c563788470",
       "size": 29050,
-      "mtime": 1797925686444.8523
+      "mtime": 1797934903973.993
     },
     "assets/models/viewer.js": {
-      "hash": "aeb8f802ef34",
+      "hash": "4b3526d4211d",
       "size": 47642,
-      "mtime": 1797925686438.9678
+      "mtime": 1797934903968.5496
     },
     "assets/models/xuesen.glb": {
-      "hash": "b2a145e37682",
-      "size": 10303852,
-      "mtime": 1797852015050.0618
+      "hash": "6f735c99b9bc",
+      "size": 10304544,
+      "mtime": 1797934794914.6858
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1614,9 +1614,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "2bc8958d858b",
+      "hash": "6dd09ca5ff97",
       "size": 68583,
-      "mtime": 1797925686437.3843
+      "mtime": 1797934903965.6982
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",

@@ -38,7 +38,7 @@ const CONFIG = {
     //   模型已轉成真北、原點在塔樓中心地面；位置是用 1F 地界線對國土測繪中心圖資算出來的，不是目測。
     //   網址參數：?model=none 改看示意量體、?model=<路徑> 試別的模型、?tune=1 開校正滑桿。
     model: {
-        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=31'),  // 換同名模型時把 v 加 1
+        url: qs.get('model') === 'none' ? null : (qs.get('model') || 'assets/models/xuesen.glb?v=32'),  // 換同名模型時把 v 加 1
         headingDeg: num('heading', 0),    // 模型轉向（從正北順時針，度）
         offsetEast: num('east', 4.09),    // 相對 site 座標往東平移（公尺，負值＝往西）
         offsetNorth: num('north', 0.2),   // 往北平移（公尺）
