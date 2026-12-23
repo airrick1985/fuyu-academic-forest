@@ -123,6 +123,57 @@ def finishes():
     marble = 214 + noise(4) * 6 + noise(20) * 4 + grain * 2 + 26 * veins
     marble[(x * 2 % 1 < 0.004) | (y % 1 < 0.004)] *= 0.74
     texture("marble", mono(marble), 2.4)
+    # 抿石子: washed 1 cm chippings, mostly white and pale grey.
+    chippings = 172 + (shade - 85) * 0.45 - 74 * np.exp(-27 * (next_edge - nearest)) + grain * 5
+    texture("grit", mono(chippings) * [1, 0.985, 0.965], 0.30)
+    # 二丁掛 of the vent house, 24 x 6 cm stacked with open dark joints of 1 cm.
+    i, j = (x * 8).astype(int), (y * 32).astype(int)
+    v = 228 + rng.normal(0, 4, (32, 8))[j, i] + grain * 8
+    v[(x * 8 % 1 < 0.0417) | (y * 32 % 1 < 0.167)] *= 0.36
+    texture("clinker", mono(v), 1.92)
+    # Insulating roof blocks (麵包磚), 20 x 20 cm: a crowned face with rounded
+    # edges, 48 px each so that the joints hold in the smaller mip levels.
+    cells, px = 16, 48
+    v, u = np.mgrid[: cells * px, : cells * px]
+    edge = np.minimum.reduce([u % px, px - 1 - u % px, v % px, px - 1 - v % px]) / px * 0.20
+    crown = 226 - 46 * np.exp(-edge / 0.012) - 78 * (edge < 0.004)
+    crown += (rng.normal(0, 5, (cells, cells))[v // px, u // px] + rng.normal(0, 5, edge.shape)) * (edge >= 0.004)
+    texture("blocks", mono(crown), 3.2)
+    # 30 x 60 cm stone paving in stacked bond. The joints start from the garden
+    # wall of the walk beside the ramp and share the rows of the banded paving.
+    a, b = (x * 2.4 - 0.0125) % 2.4 / 0.3, (y * 2.4 - 0.075) % 2.4 / 0.6
+    i, j = a.astype(int), b.astype(int)
+    flag = 236 + rng.normal(0, 5, (4, 8))[j, i] + grain * 5 + noise(48) * 3
+    flag[(a % 1 < 8 / n) | (b % 1 < 4 / n)] *= 0.5
+    texture("flags", mono(flag), 2.4)
+    # Pool floor in view 03: 4 x 8 cm grey setts in running bond.
+    j = (y * 20).astype(int)
+    a, b = (x * 10 + j % 2 / 2) % 10, y * 20
+    sett = 176 + rng.normal(0, 17, (20, 10))[j, a.astype(int)] + grain * 9
+    sett[(a % 1 < 0.08) | (b % 1 < 0.16)] *= 0.62
+    texture("setts", mono(sett) * [0.97, 1, 1.02], 0.8)
+    # Weathered standing stone: fine upright streaks with ochre and pale bands.
+    streak = np.array(
+        Image.fromarray(rng.normal(size=(7, 105)).astype("f")).resize((n, n), Image.Resampling.BICUBIC)
+    )
+    band = np.array(Image.fromarray(rng.normal(size=(4, 26)).astype("f")).resize((n, n), Image.Resampling.BICUBIC))
+    v = 222 + streak * 8 + band * 9 + noise(12) * 6 + grain * 6 - 26 * np.exp(-abs(streak + band * 0.5) * 9)
+    warmth = np.clip(band * 0.5 + 0.5, 0, 1)[:, :, None]
+    texture("schist", mono(v) * (np.array([1, 0.96, 0.88]) * (1 - warmth) + np.array([1, 0.92, 0.79]) * warmth), 0.62)
+
+    # 岩面 tile: riven stone, low ledges lit from one side, with no joints. Periodic.
+    def riven(cells):
+        a = np.tile(rng.normal(0, 1, (cells, cells)).astype("f"), (3, 3))
+        im = Image.fromarray(a).resize((3 * n, 3 * n), Image.Resampling.BICUBIC)
+        return np.array(im)[n : 2 * n, n : 2 * n]
+
+    height = riven(5) + 0.62 * riven(11) + 0.34 * riven(25) + 0.10 * riven(70)
+    step = height * 1.7
+    ledge = np.floor(step) + np.clip((step % 1 - 0.80) / 0.20, 0, 1)
+    relief = ledge * 0.55 + height * 0.9 + 0.05 * riven(170)
+    fall = (np.roll(relief, 1, 0) - np.roll(relief, -1, 0)) + 0.6 * (np.roll(relief, 1, 1) - np.roll(relief, -1, 1))
+    v = 218 + 62 * np.tanh(fall * 1.5) + 5 * riven(4) + 4 * grain
+    texture("riven", mono(v) * [1, 0.995, 0.98], 1.2)
 
 
 def contact_shadows(names, shapes, trees=()):

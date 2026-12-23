@@ -6,7 +6,7 @@ import { cutLevel, interiorPlan } from './interior.js?v=30';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=3';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=19';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=21';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });
@@ -149,7 +149,7 @@ const reflected = new T.PerspectiveCamera();
 const frustum = new T.Frustum();
 const mirrorPlanes = {
     creek: new T.Plane(new T.Vector3(0, 1, 0), 2.8),
-    pond: new T.Plane(new T.Vector3(0, 1, 0), -0.825),
+    pond: new T.Plane(new T.Vector3(0, 1, 0), -0.785),
     front: new T.Plane(plan(1, 0, 0), -15.18),
 };
 let exterior,
@@ -329,14 +329,16 @@ window.addEventListener(
         );
         const shortcut = !editing && event.code === 'KeyH';
         const shoot = !editing && !photoPanel.hidden && event.code === 'KeyP';
+        const boom = !editing && event.code === 'KeyG';
         const closing =
             event.key === 'Escape' &&
             (uiHidden || !photoPanel.hidden || picker.open || section.on || (chosen && !free.active));
-        if (!shortcut && !shoot && !closing) return;
+        if (!shortcut && !shoot && !boom && !closing) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!event.repeat) {
             if (shoot) shutter.click();
+            else if (boom) toggleBarrier();
             else if (shortcut || uiHidden) toggleInterface();
             else if (!photoPanel.hidden) togglePhoto();
             else if (picker.open) picker.close();
@@ -375,6 +377,7 @@ function setOrbit(enabled) {
     autoOrbit = enabled;
     orbitTime = 0;
     orbit.hidden = focus !== 0;
+    showBoomButton();
     orbit.setAttribute('aria-pressed', String(enabled));
     orbit.querySelector('span').textContent = enabled ? '暫停旋轉' : '自動旋轉';
 }
@@ -389,8 +392,47 @@ reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) setOrbit(false);
 });
 
+// The two arms at the car ramp rise together from the middle.
+const boomButton = document.querySelector('#boom');
+const barrier = { arms: [], cabinet: null, raised: false, progress: 0, lastMotion: 0 };
+let boomTap = null;
+function showBoomButton() {
+    boomButton.hidden = focus !== garageView || !barrier.arms.length;
+    boomButton.textContent = barrier.raised ? '放下欄杆' : '升起欄杆';
+}
+function toggleBarrier() {
+    if (!barrier.arms.length) return;
+    barrier.raised = !barrier.raised;
+    barrier.lastMotion = performance.now();
+    showBoomButton();
+}
+boomButton.onclick = toggleBarrier;
+function moveBarrier(ms) {
+    if (barrier.progress === Number(barrier.raised)) return;
+    const step = reducedMotion.matches ? 1 : Math.max(0, ms - barrier.lastMotion) / 1150;
+    barrier.lastMotion = ms;
+    barrier.progress = T.MathUtils.clamp(barrier.progress + (barrier.raised ? step : -step), 0, 1);
+    const eased = barrier.progress * barrier.progress * (3 - 2 * barrier.progress);
+    for (const { mesh, axis } of barrier.arms) mesh.quaternion.setFromAxisAngle(axis, eased * T.MathUtils.degToRad(88));
+    r.shadowMap.needsUpdate = true;
+    draw();
+}
+// Whether the pointer is on the barrier, with nothing standing in front of it.
+function hitsBarrier(e) {
+    if (!barrier.arms.length || section.open) return false;
+    const ray = new T.Raycaster();
+    ray.setFromCamera({ x: (2 * e.clientX) / innerWidth - 1, y: 1 - (2 * e.clientY) / innerHeight }, cam);
+    const hit = ray.intersectObjects([barrier.cabinet, ...barrier.arms.map((a) => a.mesh)], false)[0];
+    if (!hit) return false;
+    // Only test the whole model when the ray actually crosses the barrier.
+    ray.far = hit.distance;
+    const front = ray.intersectObject(hit.object.parent)[0]?.distance ?? Infinity;
+    return front >= hit.distance - 0.01;
+}
+
 let lastFrame = 0;
 function tick(ms) {
+    if (!document.hidden) moveBarrier(ms);
     if (section.rising && !document.hidden) raiseWalls(ms);
     if (trip && !document.hidden) {
         moveToUnit(ms);
@@ -936,12 +978,19 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerleave', () => point(null));
 canvas.addEventListener('pointerup', (e) => {
+    const onGate = boomTap?.pointerId === e.pointerId && hitsBarrier(e);
+    boomTap = null;
+    if (onGate) {
+        pickTap = null;
+        return toggleBarrier();
+    }
     if (pickTap?.pointerId !== e.pointerId) return;
     pickTap = null;
     const hit = (picker.open || section.on) && unitAt(e);
     if (hit && !(section.on && hit.id === chosen?.id)) picker.select(hit);
 });
 canvas.onpointerdown = (e) => {
+    boomTap = !uiHidden && e.isPrimary && e.button === 0 ? e : null;
     if (free.active) return free.down(e);
     if (!restoreTap) takeControl();
     pickTap = (picker.open || section.on) && !uiHidden && !drag.size && e.button === 0 ? e : null;
@@ -958,6 +1007,7 @@ canvas.onlostpointercapture =
         };
 const clamp = T.MathUtils.clamp;
 canvas.onpointermove = (e) => {
+    if (boomTap && Math.hypot(e.clientX - boomTap.clientX, e.clientY - boomTap.clientY) > 5) boomTap = null;
     if (free.active) return free.drag(e);
     const last = drag.get(e.pointerId);
     if (!last) return;
@@ -1011,7 +1061,8 @@ canvas.onwheel = (e) => {
     }
     draw();
 };
-canvas.ondblclick = () => {
+canvas.ondblclick = (e) => {
+    if (hitsBarrier(e)) return;
     // A second click on the facade still belongs to choosing a unit.
     if (!free.active && !picker.open && !section.on) view(0);
 };
@@ -1036,12 +1087,19 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=32');
+        : await loader.loadAsync('./xuesen.glb?v=36');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
         if (m.userData.xuesenGlow)
             lights.push([m, m.emissive.clone(), new T.Color().fromArray(m.userData.xuesenGlow)]);
+        if (m.userData.boomCabinet) barrier.cabinet = o;
+        if (m.userData.boomPivot) {
+            const pivot = plan(...m.userData.boomPivot);
+            o.geometry.translate(-pivot.x, -pivot.y, -pivot.z);
+            o.position.copy(pivot);
+            barrier.arms.push({ mesh: o, axis: plan(...m.userData.boomDirection, 0).cross(cam.up).normalize() });
+        }
     });
     // The shadow receiver follows the lane grade and leaves the creek open.
     const groundPoints = gl.scene.userData.gradedGround;

@@ -2,8 +2,9 @@
 
 import unittest
 
+import barrier
 import numpy as np
-from shapely import box
+from shapely import MultiPoint
 from surroundings import driveway, plan
 from test_openings import plan_triangles
 
@@ -13,7 +14,7 @@ class FrontageTest(unittest.TestCase):
     def setUpClass(cls):
         cls.vertices = {
             name: next(plan_triangles(name)).reshape(-1, 3)
-            for name in ("Basalt", "Banded granite", "Site asphalt", "Champagne bronze", "Aluminium")
+            for name in ("Basalt", "Banded granite", "Site asphalt", "Aluminium", "Barrier cabinet", "Barrier arm right", "Barrier arm left")
         }
 
     def top(self, material, x, y):
@@ -32,13 +33,20 @@ class FrontageTest(unittest.TestCase):
         self.assertAlmostEqual(self.top("Banded granite", 9.394, 19.912), -1.75, places=4)
         self.assertAlmostEqual(self.top("Basalt", 9.77, 11.984), -1.40, places=4)
 
-    def test_barrier_clearance(self):
-        p = self.vertices["Champagne bronze"]
-        ends = np.unique(p[(p[:, 2] < -0.3) & (abs(p[:, 1] - 15.41) < 0.001), 0].round(3))
-        np.testing.assert_allclose(ends, [8, 8.35, 13.69, 14.04])
-        self.assertAlmostEqual(ends[2] - ends[1], 5.34, places=3)
-        for x in (ends[0], ends[2]):
-            self.assertTrue(driveway.covers(box(x, 14.48, x + 0.35, 15.41)))
+    def test_barrier(self):
+        body = self.vertices["Barrier cabinet"]
+        # The amber housing, clear of the lids and of the bearing cap that stands proud of it.
+        steel = body[abs(body[:, 2] - barrier.AXIS + 0.095) < 0.001]
+        right, left = steel[steel[:, 0] < barrier.MIDDLE], steel[steel[:, 0] > barrier.MIDDLE]
+        # The clear width asked for by the client.
+        self.assertAlmostEqual(left[:, 0].min() - right[:, 0].max(), 5.34, places=3)
+        for p in (right, left):
+            self.assertTrue(driveway.covers(MultiPoint(p[:, :2]).envelope))
+        arms = [self.vertices[f"Barrier arm {side}"] for side in ("right", "left")]
+        self.assertAlmostEqual(arms[1][:, 0].min() - arms[0][:, 0].max(), barrier.GAP, places=3)
+        for p in arms:
+            # Raised, the arm stays below the canopy at 3.30.
+            self.assertLess(barrier.AXIS + np.ptp(p[:, 0]) + 0.1, 3.30)
 
     def test_pedestrian_gate(self):
         self.assertAlmostEqual(self.top("Banded granite", 17.24, 14.175), -1, places=4)

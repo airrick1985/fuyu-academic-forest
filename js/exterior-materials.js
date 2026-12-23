@@ -1,4 +1,4 @@
-import { balconyLamps, gardenLamps, gardenMap, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=6';
+import { balconyLamps, gardenLamps, gardenMap, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=8';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay
@@ -133,9 +133,9 @@ float facing = clamp(dot(ray,normalW),0.,1.);
 float f = .14+.84*pow(1.-facing,3.2);
 vec3 sky = environment(reflection,1.,.58);
 vec3 bounced = localReflection(sky, wave*.205);
-vec3 pebble = texture2D(map, vMapUv + slope*.28).rgb;
+vec3 pebble = texture2D(map, vMapUv + slope*.22).rgb;
 float caustic = pow(max(0.,1.-abs(texture2D(xsNoise,plan*.66+slope*.39+xsTime*.031).b-.53)*8.),4.);
-vec3 bed = pebble*vec3(.24,.39,.38)*(totalDiffuse+vec3(.065))*(.94+.57*caustic);
+vec3 bed = pebble*vec3(.60,.65,.65)*(totalDiffuse+vec3(.065))*(.94+.57*caustic);
 vec3 sunRay = xsSun;
 float glint = pow(max(0.,dot(sunRay,reflection)),430.);
 outgoingLight = mix(bed,bounced,f) + vec3(1.,.89,.63)*glint*(1.-xsNight)*smoothstep(.0,.1,xsSun.y)*2.7;
@@ -306,12 +306,16 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         'Graphite tile': 0.27,
         'Fluted spandrel': 0.26,
         'Graphite flute': 0.19,
-        'Granite promenade': 0.48,
         'Roof pavers': 0.35,
+        'Roof blocks': 0.4,
+        'Vent house tile': 0.27,
+        'Pool coping': 0.3,
+        'Rubble wall': 0.6,
         Basalt: 0.47,
         'Garden rock': 0.72,
         'Standing stone': 0.64,
         'Garden stepping stones': 0.38,
+        'Rock-face tile': 0.7,
         'Garden gravel': 0.48,
         Lawn: 0.31,
         Hedges: 0.29,

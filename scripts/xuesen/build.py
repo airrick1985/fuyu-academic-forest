@@ -4,16 +4,19 @@ import itertools
 import random
 from pathlib import Path
 
+import barrier
 import creek_garden
 import grade
 import numpy as np
+from drains import drains
 from entrance import entrance
+from fence import fence, footprint as fence_base
 from frontage import gate, low, service, surface, wing
 from landscape import beds, plant
-from mesh import contact_shadows, face, finishes, mat, prism, save, texture
+from mesh import contact_shadows, face, faces, finishes, mat, prism, save, texture
 from paving import footprint, pave
 from PIL import Image
-from pond import LIFT, courtyard, rim, terrace
+from pond import LIFT, basin, courtyard, rim, slope, terrace
 from shapely import LineString, Polygon, box, union_all
 from shapely.ops import substring
 from surroundings import build_site, creek, driveway
@@ -29,6 +32,8 @@ white = mat("Ivory ceramic", "dbd9d7", tex="flute")
 stone = mat("Honed stone", "fffdfa", tex="stone")
 marble = mat("Lobby marble", "c6c6c5", tex="marble")
 roof = mat("Roof pavers", "cbc9c2", tex="paver")
+blocks = mat("Roof blocks", "d2cfc6", 0.88, tex="blocks")
+flags = mat("Stone pavers", "e8e2d6", 0.83, tex="flags")
 dark = mat("Reveals", "29292c")
 black = mat("Aluminium", "353536", 0.45, 0.19)
 copper = mat("Champagne bronze", "a3855f", 0.72, 0.05, tex="flute")
@@ -271,7 +276,7 @@ class Side:
                     self.block(edge, u, v, d, e - 0.42, z + 1.15, z + 1.25, 0.8)
             if z == R:
                 if split:  # Roof over the 14F balcony, behind its beam
-                    self.block(roof, a - 0.15, b + 0.15, d + 0.02, e - 0.15, R - 0.2, R + 0.024)
+                    self.block(blocks, a - 0.15, b + 0.15, d + 0.02, e - 0.15, R - 0.2, R + 0.032)
                 continue
             h = levels[i + 1]
             if split:
@@ -402,8 +407,9 @@ balconies = {
 lobby_void = backing.intersection(balconies["A1"] | balconies["A2"])
 prism(wall, backing.difference(union_all(list(balconies.values()))).buffer(-0.045, join_style=2), 4.2, R, 0.58)
 prism(wall, lobby_void.buffer(-0.045, join_style=2), 4.2, levels[1] - 0.17, 0.58)
+# 16 mm below the finished level: the beams, ledges and columns along the edge end at it.
 for z in levels:
-    prism(dark, outline, z - 0.17, z, 0.78)
+    prism(dark, outline, z - 0.17, z - 0.016, 0.78)
 
 # SE entrance elevation. The two white/charcoal uprights in the centre span
 # the full height in front of the setback. The terrace steps behind the screen.
@@ -428,7 +434,7 @@ for a, b, c, d, back, beam, bar, front in [
     (-11, -9.65, -9.20, -7.88, 14.03, 15.235, 15.2375, 15.3875),
     (8.13, 9.05, 9.50, 11.78, 14.36, 14.8375, 15.0375, 15.2375),
 ]:
-    E.block(black, a, d, 13.98, front, 3.40, 4.20)
+    E.block(black, a, d, 13.98, front, 3.394, 4.212)
     E.block(black, a, d, back, front, 6.60, 6.90)
     E.block(black, a, d, back, beam, 6.90, 7.40)
     E.bars(a, d, bar, 4.20, 5.01)
@@ -638,8 +644,8 @@ for u, back in [(0.15, 12.35), (10.74, 12.16)]:
 S.pier(-1.3025, -0.8525, 12.8, 13.3, 50.7)
 for a, b in [(-7.92, -5.55), (-0.8525, -0.15), (11.06, 11.74)]:
     S.flank(a, b, 14.12 if a < -5 else 13.09, 4.2, 50.7)
-for u in [2.64, 8.34]:
-    S.block(black, u - 0.1, u + 0.1, 12.42, 13.45, 4.1, 53.7)
+for u, v in [(2.548, 2.74), (8.24, 8.44)]:
+    S.block(black, u, v, 12.42, 13.45, 4.1, 53.7)
 # SW elevation: the blades beside the planter ledge cover the beam and the lower
 # part of the wall or parapet, to 1.15 m on 2F and 3F and 0.75 m to 10F. On the
 # 3.3 m storeys above it is 1.25 m on A6's side and 0.85 m on A5's. Over the
@@ -675,7 +681,7 @@ for i, z in enumerate(levels):
     shades = [ledge.uniform(0.77, 1) * (1 - 0.24 * i / 12) for _ in range(6 if z < R else 0)]
     S.balustrade(2.74, 8.24, 13.35, z, shades, 0)
     if z == R:
-        S.block(roof, 2.74, 8.24, 12.52, 13.20, R - 0.2, R + 0.024)
+        S.block(blocks, 2.74, 8.24, 12.52, 13.20, R - 0.2, R + 0.032)
     else:
         S.block(black, 2.74, 8.24, 12.46, 13.20, z - 0.2, z)
         S.block(wall, 4.963, 6.037, 12.47, 13.35, z, levels[i + 1] - 0.2, 0.68)
@@ -766,7 +772,7 @@ for z in levels:
             (-1.28, 4.425, -1.1675, 6.675),
             (11.7125, -1.8, 13.1375, -1.10),
         ]:
-            prism(wall, box(*bounds), z - 0.01, z + 0.006, 0.75, underside=False)
+            prism(wall, box(*bounds), z - 0.01, z + 0.012, 0.75, underside=False)
 # 3F-R1F 結構平面: behind the screens B7 crosses the mouth of A8's notch and G5
 # the mouth of A1's light well, both 60 x 80 (70 cm wide on 14F and R1F),
 # finished like the beams in the SE light wells.
@@ -877,13 +883,14 @@ for side, a, b, d, odd, even, base in [
     side.joints(a, b, d, odd, even, base, corner_top)
 
 # Roof walk and parapets. Only the stair/lift head projects above the screens.
-# Clip the projecting pavers where the shaft meets a wall.
+# Clip the projecting pavers where the shaft meets a wall. The client has small
+# insulating blocks (麵包磚) on R1F and on the lift head, not floor tiles.
 roof_clearance = (
     box(11.5125, -4.175, 14.3375, -1.8)
     | box(-7.6375, -13.175, -6.2875, -11.88)
     | box(-2.6875, -12.35, -0.8525, -10.725)
 )
-prism(roof, outline.buffer(0.03, join_style=2) - roof_clearance, R - 0.06, R + 0.024)
+prism(blocks, outline.buffer(0.03, join_style=2) - roof_clearance, R - 0.06, R + 0.032)
 # The parapet is tile to its top, like those of the service balconies.
 prism(wall, outline.difference(outline.buffer(-0.16, join_style=2)), R, 47.6)
 prism(edge, outline.difference(outline.buffer(-0.16, join_style=2)), 47.6, 47.7, 0.9)
@@ -909,12 +916,12 @@ W.panel(dark, 2.175, 4.275, 1.445, R, 54.4, 0.6)
 for z, h in [(48.7, 49.4), (51.55, 52.25)]:
     prism(grey, eaves.difference(head.buffer(-0.02, join_style=2) | stair), z, h, 0.9)
 prism(grey, eaves, 54.4, 55.1)
-prism(roof, eaves.buffer(-0.15, join_style=2), 55.1, 55.11, underside=False)
+prism(blocks, eaves.buffer(-0.15, join_style=2), 55.1, 55.11, underside=False)
 prism(edge, head.difference(head.buffer(-0.15, join_style=2)), 55.1, 55.2)
 for y0, y1, columns in [(4.275, 4.875, (-3.4875, 2.1125, 5.1625)), (-4.775, -4.175, (-3.4875, 2.1125, 5.3125))]:
     for x in columns:
-        B(grey, x, x + 0.80, y0, y1, R, 55.1, 0.9)
-B(grey, -4.2625, -2.6875, 4.725, 5.025, R, 55.1, 0.9)
+        B(grey, x, x + 0.80, y0, y1, R, 55.09, 0.9)
+B(grey, -4.2625, -2.6875, 4.725, 5.025, R, 55.09, 0.9)
 # 10 x 20 cm grey uprights at 30 cm centres round the machine room only.
 for side, d in [(E, 8.5625), (W, 3.4875)]:
     for i in range(28):
@@ -975,9 +982,10 @@ band = union_all(
 # Where it crosses the ivory corner pier beside the service wing it is light tile
 # too, as asked for by the client. B302 has the metal run on over part of the pier.
 capped = box(-4.7, 11.775, -3.9, 14.2)
-prism(dark, band - capped, 3.40, 4.2)
-prism(white, band & capped, 3.40, 4.2)
-prism(roof, passage, -0.94, -0.05, 0.6, underside=False)
+# Its top covers those of the ground floor columns and walls, which end at 4.20.
+prism(dark, band - capped, 3.40, 4.206)
+prism(white, band & capped, 3.40, 4.206)
+prism(flags, passage, -0.94, -0.05, 0.6, underside=False)
 # 5/21 plan positions. DW6 runs from its door jamb to the corner pier.
 for side, d, a, b, tag in [
     (E, 14.03, -9.93, -8.03, "W24"),
@@ -1044,7 +1052,7 @@ B(roof, -7.7875, -5.5375, -0.05, 5.625, -0.94, -0.035)
 for x0, x1, y0, y1 in [(-13.0375, -12.8875, 5.275, 5.775), (-12.8875, -5.5375, 5.625, 5.775)]:
     B(wall, x0, x1, y0, y1, -0.94, 1.10)
     B(edge, x0, x1, y0, y1, 1.10, 1.20, 0.9)
-B(stone, -5.3875, -3.9375, 4.425, 5.575, -0.94, -0.05)
+B(flags, -5.3875, -3.9375, 4.425, 5.575, -0.94, -0.05)
 # 1F-3F plans and 3/20 SE elevation: stone piers round the outer columns, and
 # round the inner ones with a 20 cm bronze channel up the front.
 # On 2F it only lines the front and the outer side, on 3F both sides.
@@ -1055,7 +1063,7 @@ for a, b, wall_face, front in [(-7.875, -7.075, 14.07, 15.1375), (7.325, 8.125, 
     E.block(marble, a, b, wall_face, 15.5875, 7.40, 8.55)
 for a, u, v, b, side in [
     (-4.875, -4.675, -4.475, -3.625, (-4.875, -4.775, 14.7375)),
-    (3.925, 4.775, 4.975, 5.175, (5.025, 5.175, 14.39)),
+    (3.925, 4.775, 4.975, 5.181, (5.025, 5.181, 14.39)),
 ]:
     E.block(marble, a, b, 14.07, 15.3875, -0.60, 4.19)
     E.block(marble, a, b, 14.99, 15.3875, 4.20, 8.55)
@@ -1071,7 +1079,7 @@ for a, b, fins, bar in [
     (-7.075, -4.875, (-6.69, -5.99, -5.29), 15.2375),
     (5.175, 7.325, (5.59, 6.29, 6.99), 15.0375),
 ]:
-    E.block(black, a, b, 13.98, bar + 0.10, 3.40, 4.20)
+    E.block(black, a, b, 13.98, bar + 0.10, 3.394, 4.212)
     E.block(black, a, b, bar - 0.13, bar, 6.60, 7.40)
     for u in fins:
         E.block(slat, u - 0.10, u + 0.10, 15.0375, 15.4875, -0.60, 7.40)
@@ -1133,15 +1141,7 @@ prism(wall, room, -2.16, 3.40)
 # On the SE side a parapet up to 1.50 leaves the ramp open to the garden.
 B(wall, 13.9875, 14.1375, 8.125, 11.775, -2.16, 1.40)
 B(edge, 13.9875, 14.1375, 8.125, 11.775, 1.40, 1.50, 0.9)
-# Seen from the street, increasing X is left. Keep the right cabinet
-# fixed and extend the arm 80 cm to the relocated left cabinet.
-right_post, left_post, cabinet = 8.00, 13.69, 0.35
-for x in (right_post, left_post):
-    B(dark, x, x + cabinet, 14.48, 15.3, -1.55, -0.31)
-    B(copper, x, x + cabinet, 15.29, 15.41, -1.55, -0.32)
-B(white, right_post + cabinet - 0.05, left_post + 0.07, 14.81, 14.89, -0.48, -0.39)
-for x in np.arange(right_post + 0.55, left_post - 0.4, 0.90):
-    B(dark, x, x + 0.41, 14.89, 14.91, -0.48, -0.39)
+barrier.ramp(grade.level)
 for x in [7.33, 9.8, 12.55]:
     B(light, x, x + 0.2, 14.2, 14.4, 3.28, 3.31)
 
@@ -1177,14 +1177,16 @@ lot = Polygon(
         (8.627, 22.243),
     ]
 )
-paving = mat("Granite promenade", "c1b7a8", tex="paver")
 drive = mat("Basalt", "68646a", tex="brick")
 grass = mat("Lawn", "809856", tex="garden")
 hedge = mat("Hedges", "506936", tex="garden")
-pond = mat("Garden pool", "a3cfcc", 0.15, 0.04, tex="pebbles")
+pond = mat("Garden pool", "c4cccd", 0.15, 0.04, tex="setts")
 rock = mat("Garden rock", "c0b7ad", tex="rock")
-prism(drive, lot, -2.26, -2.20)
-prism(drive, lot.difference(low), -2.20, -0.94, underside=False)
+slab = lot.buffer(-0.008, join_style=2)  # Behind the edging of the walks.
+prism(drive, slab, -2.26, -2.20)
+# The kerb of the fence takes the place of the slab along the boundary.
+prism(drive, slab.difference(low).difference(fence_base), -2.20, -0.94, underside=False)
+fence(wall, black)
 walk = footprint(lot)
 walk_finish = pave(walk, stone)
 garden = lot.buffer(-0.14, join_style=2).difference(driveway).intersection(box(-38, -19.1, 20.83, 25))
@@ -1192,7 +1194,7 @@ garden = lot.buffer(-0.14, join_style=2).difference(driveway).intersection(box(-
 garden = garden.difference(walk).difference(service)
 # A8's walled terrace and the column beside the lounge door stand on the lawn strip.
 garden = garden.difference(box(-16.09, -3.86, -14.3, 4.17)).difference(box(-15.30, -5.0, -14.3, -3.70))
-flat = garden.difference(low).difference(creek_garden.path).difference(creek_garden.landing)
+flat = garden.difference(low).difference(creek_garden.path).difference(creek_garden.landing).difference(basin)
 prism(hedge, flat, -0.94, -0.26)
 low_garden = box(-38, -19.3, -14.39, 16).union(box(-15.3, 4.425, -3.9375, 16))
 prism(grass, flat.intersection(low_garden), -0.26, -0.225, underside=False)
@@ -1200,15 +1202,20 @@ prism(grass, flat.intersection(low_garden), -0.26, -0.225, underside=False)
 raised = flat.intersection(terrace.buffer(-0.06, join_style=2))
 prism(hedge, raised, -0.26, LIFT - 0.26)
 prism(grass, raised, LIFT - 0.26, LIFT - 0.225, underside=False)
+slope(grass, hedge, flat)
 prism(grass, flat.difference(low_garden), -0.26, -0.073, underside=False)
 for y0, y1 in [(1.95, 14.175), (14.175, 25)]:
     surface(grass, garden.intersection(box(14.1, y0, 20.83, y1)), -0.079, -2.20)
 # Narrow service landing between the surveyed boundary and the folded wall.
 landing = (
-    lot.intersection(box(-7.65, 13.175, 6.9625, 19)).difference(service).difference(walk).difference(driveway)
+    lot.intersection(box(-7.65, 13.175, 6.9625, 19))
+    .difference(service)
+    .difference(walk)
+    .difference(driveway)
+    .difference(fence_base)
 )
 # Keep the service landing behind the creek-side coping at the survey tangent.
-surface(stone, landing.difference(creek.buffer(0.045)), 0, -2.20)
+surface(flags, landing.difference(creek.buffer(0.045)), 0, -2.20)
 surface(drive, driveway.intersection(lot))
 # Behind the canopy the ramp bends out of sight. A tiled wall closes the view.
 B(wall, 5.54, 5.85, 5.19, 14.21, -2.16, 3.30)
@@ -1223,7 +1230,7 @@ for i in range(2):
 for x in (7.4, 9.78, 12.18):
     B(light, x, x + 0.18, 10, 10.18, 3.27, 3.30)
 # Follow the curved lane rather than extending the garage axis into planting.
-centre = (right_post + cabinet + left_post) / 2
+centre = barrier.MIDDLE
 guide = LineString([(centre, 14.4), (centre, 15.40), (12.98, 21.65), (13.32, 22.6), (13.282, 24.19)])
 for distance in np.arange(0.35, guide.length - 0.35, 0.72):
     stripe = substring(guide, distance, distance + 0.38).buffer(0.055, cap_style="flat")
@@ -1257,18 +1264,23 @@ for y in [-2.39, 1.76]:
     B(black, 20.60, 20.70, y - 0.05, y + 0.05, -0.066, 2.56)
     B(black, 18.94, 20.45, y - 0.04, y + 0.04, 0, 2.43)
     N.screen(18.88, 20.46, y + 0.058, 0, 2.56, 13, black, 0.04)
-courtyard(pond, rock, paving, joint, dark, black, B, stone, wall, grass)
-trees, shrub_bases = plant(garden, walk, hedge)
+courtyard(pond, rock, joint, dark, black, B, flags, wall, grass)
+# The columns that stand on the ground, from the undersides of their blocks.
+feet = [Polygon([q[:2] for q in p]) for p in faces["Ivory ceramic"] if max(q[2] for q in p) < 0.01]
+columns = union_all([p for p in feet if p.area > 0.01])
+trees, shrub_bases = plant(garden, walk, hedge, podium, columns)
 # 0414 plan: gravel, not lawn, runs from the tree well to the paved corner.
 apron = garden.intersection(creek_garden.tree_centre.buffer(2.6)).difference(
     union_all([creek_garden.clear, *(Polygon(outline).buffer(0) for _, outline in beds)])
 )
 prism("Garden gravel", apron, -0.26, -0.203, underside=False)
+drains()
 
 contact_shadows(
-    [grass, paving, walk_finish, drive],
+    [grass, walk_finish, drive],
     [
         podium.buffer(0.45),
+        fence_base.buffer(0.03),
         rim.buffer(0.055),
         box(-4, 5.2, 5.7, 17.9),
         box(5.7, 5, 14, 14.2),
@@ -1278,7 +1290,7 @@ contact_shadows(
     trees + shrub_bases,
 )
 contact_shadows(
-    [roof], [box(-3.56, -4.41, 7.98, 4.52), outline.buffer(1).difference(outline.buffer(-0.24, join_style=2))]
+    [roof, blocks], [box(-3.56, -4.41, 7.98, 4.52), outline.buffer(1).difference(outline.buffer(-0.24, join_style=2))]
 )
 
 build_site(lot)

@@ -167,4 +167,4 @@ def build_site(lot):
             solids(steel, box(x - 0.055, y - 0.055, x + 0.055, y + 0.055), -0.57, 0.147)
     # Close the short gap between the existing ramp and the skew street line.
     apron = Polygon([(39.94, -2.83), (40.534, -2.83), (40.276, 0.58), (39.94, 0.58)])
-    solids(concrete, apron, -0.979, -0.895)
+    solids(concrete, apron, -0.979, -0.905)

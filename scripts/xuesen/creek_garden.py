@@ -1,14 +1,17 @@
 """ANXI 20260414 1F, in site metres. DWG origin (66122.9787, -6025.5282) cm."""
 
+import itertools
 import json
 import random
-from math import cos, pi, sin
+from math import ceil, cos, pi, sin
 from pathlib import Path
 
+import numpy as np
 import shapely
 from mesh import face, prism
 from shapely import LineString, Point, Polygon, box, union_all
 from shapely.affinity import scale
+from shapely.ops import substring
 
 cad = json.loads(Path(__file__).with_suffix(".json").read_text())
 path = Polygon(cad["path"])
@@ -74,13 +77,60 @@ def border(centre,r,n,stone,joint):
         prism(stone,p,-.175,-.143,.8+.14*sin(i*4.25)**2,underside=False)
 
 
-def furnish(stone,slab,rock,path_mat,gravel,joint,black,link,panels,lift=0):
-    rng = random.Random(414)
+def soft_top(material,shape,height,edge):
+    """Stone top with a quarter-round arris of radius `edge`, for a shape with rounded corners."""
+    ring = np.array(shapely.orient_polygons(shape).exterior.coords)[:-1]
+    ring = ring[np.hypot(*(ring-np.roll(ring,1,0)).T)>1e-4]
+    ahead = np.roll(ring,-1,0)-ring
+    ahead /= np.hypot(*ahead.T)[:,None]
+    before = np.roll(ahead,1,0)
+    inward = np.column_stack((-(ahead+before)[:,1],(ahead+before)[:,0]))
+    # Mitred, so that the straight sides stay parallel.
+    inward /= (1+(ahead*before).sum(1))[:,None]
+    def at(turn):
+        z = height-edge+edge*sin(turn)
+        return [(x,y,z) for x,y in ring+inward*edge*(1-cos(turn))]
+    turns = [pi/2*k/4 for k in range(5)]
+    for a,b in itertools.pairwise(turns):
+        low,high = at(a),at(b)
+        for i in range(len(ring)):
+            pts = [low[i-1],low[i],high[i],high[i-1]]
+            face(material,pts,.85,[(x/2.4,(y+z)/2.4) for x,y,z in pts])
+    prism(material,Polygon([q[:2] for q in at(pi/2)]),height-.001,height,.85,walls=False,underside=False)
+
+
+def rock_tiles(tile, joint, shape, cells, bottom, top, rng):
+    """30 x 60 cm rock-face tiles, cut to `shape`, on a base with tiled edges."""
+    prism(tile, shape, bottom, top - 0.012, 0.80, underside=False)
+    prism(joint, shape.buffer(-0.004, join_style=2), top - 0.012, top - 0.007, walls=False, underside=False)
+    for cell in cells:
+        for part in shapely.get_parts(cell.buffer(-0.0025, join_style=2).intersection(shape)):
+            if part.geom_type == "Polygon" and part.area > 1e-4:
+                prism(tile, part, top - 0.012, top, rng.uniform(0.88, 1.0), underside=False)
+
+
+def abreast(shape, across):
+    """Three tiles side by side, their joints square to the unit vector `across`."""
+    (x, y), (u, v) = shape.centroid.coords[0], across
+
+    def at(s, t):
+        return x + u * s - v * t, y + v * s + u * t
+
+    return [Polygon([at(a, -2), at(b, -2), at(b, 2), at(a, 2)]) for a, b in [(-2, -.15), (-.15, .15), (.15, 2)]]
+
+
+def furnish(paver,slab,rock,path_mat,gravel,joint,black,link,panels,tile,lift=0):
+    rng, rng_tiles = random.Random(414), random.Random(1223)
     prism(joint,link,-.25,-.165,underside=False)
-    # Four stone treads climb from the plaza to the deck, west panel highest.
+    # Four treads climb from the plaza to the deck, west panel highest. About 36 cm
+    # deep and 90 wide, each takes three rock-face tiles.
     rise = lift/5
-    for i,(piece,shade) in enumerate(zip(panels,[.98,.89,1.02,.94])):
-        prism(path_mat,piece,-.17,-.15+lift-rise*(i+1),shade,underside=False)
+    for i,piece in enumerate(panels):
+        ring = list(piece.minimum_rotated_rectangle.exterior.coords)
+        a,b = max(itertools.pairwise(ring),key=lambda e:Point(e[0]).distance(Point(e[1])))
+        d = Point(a).distance(Point(b))
+        cells = abreast(piece,((b[0]-a[0])/d,(b[1]-a[1])/d))
+        rock_tiles(tile,joint,piece,cells,-.17,-.15+lift-rise*(i+1),rng_tiles)
     for outline in cad["rocks"]:
         # Boulders west of the wall line bed into the top of the terrace.
         on_terrace = Polygon(outline).centroid.x < -25.05
@@ -99,31 +149,36 @@ def furnish(stone,slab,rock,path_mat,gravel,joint,black,link,panels,lift=0):
     for outline in cad["treeRocks"]:
         boulder(rock,outline,-.196,rng)
     for i,q in enumerate([cad["table"],*cad["seats"]]):
-        top=Polygon(q)
-        height=.59 if not i else .27
+        # Corners rounded in plan and along the top edge, as asked for by the client.
+        top=Polygon(q).buffer(0)
+        r,edge,height = (.24,.04,.59) if not i else (.085,.03,.27)
+        top=top.buffer(-r).buffer(r,quad_segs=7)
         prism(rock,scale(top,.62,.62),-.19,height-.11,.78,underside=False)
-        prism(rock,top,height-.11,height-.009,.96)
-        prism(slab,top.buffer(-.009,join_style=2),height-.009,height,.85,underside=False)
+        prism(rock,top,height-.11,height-edge,.96)
+        soft_top(slab,top,height,edge)
 
-    # GL+80 at the walkway, 60 x 120 cm joint spacing, DN1 slot drain.
+    # GL+80 at the walkway, 30 x 60 cm stones, DN1 slot drain.
     prism(joint,path,-2.18,-.216,underside=False)
-    for i in range(8):
-        x = -5.3875 + .6*(i-5)
-        for j in range(8):
-            y = 5.575+1.2*j
-            p=path.intersection(box(x+.004,y+.004,x+.596,y+1.196))
-            if not p.is_empty:
-                prism(stone,p,-.22,-.2,rng.uniform(.75,.9),underside=False)
+    prism(paver,path,-.216,-.2,underside=False)
     prism(black,box(-5.3875,5.575,-3.9375,5.775),-.21,-.196,underside=False)
     for j in range(24):
         x=-5.38+.06*j
         prism(path_mat,box(x,5.58,x+.027,5.77),-.20,-.191,underside=False)
     # The upper turn is the first step down to the two lower flights.
-    prism(stone,landing,-2.18,-.35,.85,underside=False)
+    prism(paver,landing,-2.18,-.35,.95,underside=False)
     for line in [[(-8.00,12.592),(-6.76,13.605)],[(-6.76,13.605),(-7.6724,14.7207)]]:
         prism(path_mat,LineString(line).buffer(.09,cap_style='flat').intersection(landing),-.36,-.345,underside=False)
     # Handrail returns against the service pier, clear of the garden path.
     rail=[(-6.76,13.51),(-6.036,14.10),(-4.6875,14.10)]
     for p in rail:
         prism(black,Point(p).buffer(.026,quad_segs=3),-.22,.692,underside=False)
-    prism(black,LineString(rail).buffer(.022,join_style=2,cap_style='square'),.674,.72)
+    line=LineString(rail)
+    prism(black,line.buffer(.022,join_style=2,cap_style='square'),.674,.72)
+    # Upright bars on a bottom rail, less than 10 cm apart, as asked for by the client.
+    prism(black,line.buffer(.013,join_style=2),-.115,-.085)
+    for a,b in itertools.pairwise(rail):
+        span=LineString([a,b])
+        n=ceil(span.length/.108)
+        for i in range(1,n):
+            bar=substring(span,span.length*i/n-.008,span.length*i/n+.008)
+            prism(black,bar.buffer(.008,cap_style='flat'),-.085,.674,underside=False)

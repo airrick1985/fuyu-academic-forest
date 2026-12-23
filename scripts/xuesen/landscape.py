@@ -7,11 +7,14 @@ from pathlib import Path
 
 import grade
 import creek_garden
+import drains
+import fence
+import shapely
 from mesh import face, mat, prism, texture
 from PIL import Image, ImageDraw
-from pond import LIFT, bank, gravel, keep_clear, rim
+from pond import bank, gravel, keep_clear, rim
 from pond import lift as terrace_lift
-from shapely import Point, Polygon, union_all
+from shapely import LineString, MultiPoint, Point, Polygon, union_all
 
 folder = Path(__file__).parent
 sites = json.loads((folder / "trees.json").read_text())
@@ -286,6 +289,8 @@ def spray(m, p, r, h, a, tilt, lum, stem=(1, 1, 1), tip=(1, 1, 1)):
     ca, sa = cos(a), sin(a)
     ct, st = cos(tilt), sin(tilt)
     roll = u(-0.43, 0.43)
+    if m is None:
+        return
     dx = r * (-sa * cos(roll) - ca * ct * sin(roll))
     dy = r * (ca * cos(roll) - sa * ct * sin(roll))
     dz = r * st * sin(roll)
@@ -308,7 +313,8 @@ def spray(m, p, r, h, a, tilt, lum, stem=(1, 1, 1), tip=(1, 1, 1)):
         face(m, [vs[i - 1], vs[i], mid], [shade[i - 1], shade[i], core], [uv[i - 1], uv[i], (0.5, 0.5)])
 
 
-def plant(garden, walk, hedge):
+def plant(garden, walk, hedge, building, columns):
+    shapely.prepare([building, columns])
     for key in dict.fromkeys([s[6] for s in species] + [s[1] for s in shrubs.values()]):
         leaves(key)
     bark = mat("Bark", bark_base, tex="bark")
@@ -368,7 +374,8 @@ def plant(garden, walk, hedge):
                     root[1] + reach * sin(a),
                     root[2] + (h + dz - root[2]) * u(0.16, 0.34),
                 )
-                limb(bark, root, end, dbh * (0.28 - 0.13 * f), 0.007, tint=rind)
+                if not columns.intersects(LineString([root[:2], end[:2]])):
+                    limb(bark, root, end, dbh * (0.28 - 0.13 * f), 0.007, tint=rind)
                 for side in [-1, 1]:
                     angle = a + side * u(0.31, 0.94)
                     b = (
@@ -376,7 +383,8 @@ def plant(garden, walk, hedge):
                         end[1] + sin(angle) * reach * 0.41,
                         end[2] + (h + dz - end[2]) * 0.17,
                     )
-                    limb(bark, end, b, 0.012 - 0.005 * f, 0.0035, tint=rind)
+                    if not columns.intersects(LineString([end[:2], b[:2]])):
+                        limb(bark, end, b, 0.012 - 0.005 * f, 0.0035, tint=rind)
                     # Two sprays at a twig tip, one in the shaded inner crown.
                     for k in range(3):
                         turn = angle + (0, 2.10, -2.10)[k] + u(-0.47, 0.47)
@@ -401,7 +409,16 @@ def plant(garden, walk, hedge):
                             # Young and turning leaves are thinner and catch more light.
                             hue, lift = pick(accents, lean), 1.22
                             stem = blend(stem, hue, 0.4)
-                        spray(m, start, rr, size, turn, tilt, exposure * u(0.85, 1.22) * lift, stem, hue)
+                        # Crowns stay out of the columns, and no spray comes out of the
+                        # building again on the other side of a wall.
+                        ends = [(start[0] + s * rr * -sin(turn), start[1] + s * rr * cos(turn)) for s in (-1, 1)]
+                        reach = size * sin(tilt)
+                        ends += [(a_ + reach * cos(turn), b_ + reach * sin(turn)) for a_, b_ in ends]
+                        card = MultiPoint(ends).convex_hull
+                        through = columns.intersects(card) or (
+                            building.intersects(card) and len(shapely.get_parts(card.difference(building))) > 1
+                        )
+                        spray(None if through else m, start, rr, size, turn, tilt, exposure * u(0.85, 1.22) * lift, stem, hue)
             if x >= -14.39 and (x > 20 or not walk.contains(Point(x, y))) and not creek_garden.tree_well.contains(Point(x,y)):
                 prism(
                     hedge,
@@ -441,7 +458,13 @@ def plant(garden, walk, hedge):
                     or (key != "SOLID" and hedges.contains(p))
                 ):
                     continue
-                shrub_bases.append((x, y, 0.32 if key != "SOLID" else 0.45))
+                if key == "SOLID":
+                    x, y = fence.behind(x, y)
+                    p = Point(x, y)
+                # No plant over a drain pit. It still takes its draws, so the others stay put.
+                m = None if drains.clear[key == "SOLID"].contains(p) else mats[key]
+                if m:
+                    shrub_bases.append((x, y, 0.32 if key != "SOLID" else 0.45))
                 ground = -0.228 if x < -14.39 or (x<-4 and y>4.425) else -0.06
                 ground += terrace_lift(x, y)
                 if 14 < x < 20.95 and y > 1.95:
@@ -456,7 +479,7 @@ def plant(garden, walk, hedge):
                     # Overlapping tiers of clipped yew pine sprays.
                     for k in range(tiers):
                         spray(
-                            mats[key],
+                            m,
                             (x, y, ground + k * 0.35 + 0.09 * drift),
                             0.50 - k * 0.022,
                             0.91,
@@ -468,7 +491,7 @@ def plant(garden, walk, hedge):
                     continue
                 for k in range(2):
                     spray(
-                        mats[key],
+                        m,
                         (x, y, ground),
                         0.37,
                         h * 1.32,
@@ -483,5 +506,5 @@ def plant(garden, walk, hedge):
         if not rim.buffer(0.10).contains(Point(x, y)):
             for k in range(3):
                 h, lum = u(0.48, 0.75), u(0.85, 1.2)
-                spray(mats["ANSI33"], (x, y, LIFT - 0.23), 0.42, h, j + k * 2, 0.44, lum, *tint("ANSI33"))
+                spray(mats["ANSI33"], (x, y, terrace_lift(x, y) - 0.23), 0.42, h, j + k * 2, 0.44, lum, *tint("ANSI33"))
     return result, shrub_bases

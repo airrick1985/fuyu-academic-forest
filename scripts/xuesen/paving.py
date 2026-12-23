@@ -84,24 +84,22 @@ def footprint(lot):
 
 def finish():
     # Two repeating strips in one texture, 5.4 m for the garden, 3.6 m
-    # for the street approach. Half-width stones have a joint at 30 cm.
+    # for the street approach. Stones are 30 x 60 cm, long side across the bands,
+    # as asked for by the client. The March plan still shows 60 x 120 cm.
     rng = np.random.default_rng(309)
     tile = 96
     y, x = np.mgrid[: 6 * tile, : 15 * tile]
-    shade = rng.uniform(0.94, 1.0, (3, 15))[y // (2 * tile), x // tile]
-    joints = (x % tile == 0) | (y % (2 * tile) == 0)
+    shade = rng.uniform(0.92, 1.0, (6, 30))[y // tile, x // (tile // 2)]
+    joints = (x % (tile // 2) == 0) | (y % tile == 0)
     band = np.zeros_like(joints)
     for start, width in [(0, 1), (2, 0.5), (5, 0.5), (6, 1), (13, 1), (14.5, 0.5)]:
         a, b = int(start * tile), int((start + width) * tile)
         band[:, a:b] = True
-        joints[:, a] = True
-        if b < band.shape[1]:
-            joints[:, b] = True
     # Warm pale stone, cooler grey inserts, dark grout and a fine dressed edge.
     rgb = np.where(band[:, :, None], [139, 138, 136], [217, 211, 199])
     grain = rng.normal(0, 8, x.shape)
     bevel = np.roll(joints, 1, axis=0) | np.roll(joints, 1, axis=1)
-    value = shade * np.where(joints, 0.36, np.where(bevel, 1.07, 1.0))
+    value = shade * np.where(joints, 0.46, np.where(bevel, 1.07, 1.0))
     texture("walk", rgb * value[:, :, None] + grain[:, :, None])
     return mat("Banded granite", "ffffff", 0.83, tex="walk")
 
@@ -119,18 +117,22 @@ GRADE_BREAKS = (-18.39, -14.39, 20.95, 39.98)
 
 
 def paving_sections(walk):
-    # Both patterns meet at x=20.04 and share the same 1.2 m row datum.
+    # Both patterns meet at x=20.04 and share the same row datum. The apron
+    # beside the garage lane keeps the garden pattern out to the boundary.
     left, bottom, right, top = walk.bounds
-    for lo, hi, origin, period, offset in [(left, 20.04, 14.14, 5.4, 0), (20.04, right, 20.04, 3.6, 5.4)]:
+    for lo, hi, c, d, origin, period, offset in [
+        (left, 20.04, bottom, 14.175, 14.14, 5.4, 0),
+        (left, right, 14.175, top, 14.14, 5.4, 0),
+        (20.04, right, bottom, 14.175, 20.04, 3.6, 5.4),
+    ]:
         start = origin + floor((lo - origin) / period) * period
         while start < hi:
             end = min(start + period, hi)
-            cuts = [start] + [x for x in GRADE_BREAKS if start < x < end] + [end]
+            cuts = [max(start, lo)] + [x for x in GRADE_BREAKS if max(start, lo) < x < end] + [end]
             for a, b in itertools.pairwise(cuts):
-                for c, d in [(bottom, 14.175), (14.175, top)]:
-                    for piece in grade.pavement(walk.intersection(box(a, c, b, d))):
-                        yield piece, start - offset
-            start = end
+                for piece in grade.pavement(walk.intersection(box(a, c, b, d))):
+                    yield piece, start - offset
+            start += period
 
 
 def pave(walk, stone):
