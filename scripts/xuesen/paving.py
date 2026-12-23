@@ -48,10 +48,10 @@ east = Polygon(
         (16.54, 14.175),
         (16.54, 3.93),
         (15.59, 3.93),
-        (15.59, 2.565),
+        (15.59, 2.625),
         (16.54, 2.025),
         (16.54, -1.875),
-        (15.59, -2.255),
+        (15.59, -2.325),
         (15.59, -3.62),
         (16.54, -4.125),
         (16.54, -11.325),
@@ -73,24 +73,12 @@ west = Polygon(
 )
 # 4/14 plan: one CONCRETE2 hatch, marked as stone by the client. The landing in
 # front of the doors and the two bays beside the portal, behind the line of the tiles.
-# The chamfers of the landing end on the piers, which are 6 cm slimmer than drawn.
 landing = Polygon(
-    [(15.10, -2.255), (15.59, -2.255), (16.54, -1.875), (16.54, 2.025), (15.59, 2.565), (15.10, 2.565)]
+    [(15.10, -2.325), (15.59, -2.325), (16.54, -1.875), (16.54, 2.025), (15.59, 2.625), (15.10, 2.625)]
 )
 bays = [box(14.0, -3.625, 15.59, -2.22), box(14.0, 2.56, 15.59, 3.93)]
 entry = shapely.union_all([landing, *bays])
 JOINT = 0.008
-# 0604 view 02: the landing is a step of 6 cm, as confirmed by the client. Its top
-# stays at the door sill, so the walk outside is lower. It comes back to the old
-# levels towards the S corner, at the gully on the way to the ramp and at the street.
-STEP = 0.06
-STEP_Y, STEP_PART = (-11.3, -4.35, 2.625, 4.025), (0, 1, 1, 0)
-
-
-def drop(x, y):
-    if x < 15.3:
-        return 0
-    return STEP * float(np.interp(y, STEP_Y, STEP_PART) * np.interp(x, (20.95, 39.98), (1, 0)))
 
 
 def footprint(lot):
@@ -125,9 +113,7 @@ def level(x, y):
     # The original courtyard is 15 cm below the lobby. The long entrance
     # slope to the 12 m street is applied together with planting in mesh.save.
     if y >= 14.175 or (x >= 15.344 and y > grade.path_y[0]):
-        return grade.level(x, y) - drop(x, y)
-    if x > 15:
-        return 0.006 - drop(x, y)
+        return grade.level(x, y)
     return 0.006 - 0.156 * min(1, max(0, (-14.39 - x) / 4))
 
 
@@ -149,10 +135,8 @@ def paving_sections(walk):
             end = min(start + period, hi)
             cuts = [max(start, lo)] + [x for x in GRADE_BREAKS if max(start, lo) < x < end] + [end]
             for a, b in itertools.pairwise(cuts):
-                rows = [c, *(y for y in STEP_Y if b > 15.3 and c < y < d), d]
-                for e, f in itertools.pairwise(rows):
-                    for piece in grade.pavement(walk.intersection(box(a, e, b, f))):
-                        yield piece, start - offset
+                for piece in grade.pavement(walk.intersection(box(a, c, b, d))):
+                    yield piece, start - offset
             start += period
 
 
@@ -169,7 +153,7 @@ def pave(walk, stone):
     for line in shapely.get_parts(outline):
         for (x, y), (u, v) in itertools.pairwise(line.coords):
             cuts = [(s - x) / (u - x) for s in GRADE_BREAKS if min(x, u) < s < max(x, u)]
-            cuts += [(s - y) / (v - y) for s in (*grade.path_y, *STEP_Y) if min(y, v) < s < max(y, v)]
+            cuts += [(s - y) / (v - y) for s in grade.path_y if min(y, v) < s < max(y, v)]
             a = (x, y)
             for t in sorted(set(cuts + [1])):
                 b = (x + t * (u - x), y + t * (v - y))
@@ -179,39 +163,14 @@ def pave(walk, stone):
 
 
 def pave_entry(walk, joint):
-    """Undivided stone, as drawn. The bays lie flush with the tiles, with a joint
-    between, and fall with the walk on the +Y side. The landing is a step above them."""
-    scale = 0.81
+    """Undivided stone, as drawn, flush with the tiles and with a joint between. The
+    client had a step of 6 cm as in the 0604 view, and went back to this. The bay on
+    the +Y side falls with the walk towards the ramp."""
     m = mat("Entrance stone", "d9d9d8", 0.72, tex="granite")
-
-    def lay(material, shape, height):
-        for low, high in itertools.pairwise((-4, *grade.path_y[:1], STEP_Y[2], STEP_Y[3])):
+    seam, scale = walk.buffer(JOINT), 0.81
+    for material, shape, below in [(m, entry.difference(seam), 0), (joint, entry.intersection(seam), 0.006)]:
+        for low, high in itertools.pairwise((-4, *grade.path_y[:2])):
             for pts in grade.triangles(shape.intersection(box(13, low, 17, high))):
                 uv = [(x / scale, y / scale) for x, y in pts]
-                face(material, [(x, y, height(y)) for x, y in pts], uv=uv)
-
-    seam, beside = walk.buffer(JOINT), shapely.union_all(bays).difference(landing)
-    lay(m, beside.difference(seam), lambda y: level(15.59, y))
-    lay(joint, beside.intersection(seam), lambda y: level(15.59, y) - 0.006)
-
-    def top(y):
-        return grade.level(15.344, y)
-
-    # The arris is eased by 8 mm so that the step catches the light.
-    ease, bend = 0.008, grade.path_y[0]
-    ring = np.array([*landing.exterior.coords[:4], (16.54, bend), *landing.exterior.coords[4:-1], (15.10, bend)])
-    order = [0, 1, 2, 4, 3, 5, 6, 7]  # Anticlockwise, with the bend in both long sides.
-    ring = ring[order]
-    ahead = np.roll(ring, -1, axis=0) - ring
-    inward = np.column_stack((-ahead[:, 1], ahead[:, 0])) / np.hypot(*ahead.T)[:, None]
-    before = np.roll(inward, 1, axis=0)
-    inner = ring + ease * (inward + before) / (1 + (inward * before).sum(axis=1))[:, None]
-    lay(m, Polygon(inner), top)
-    for i, p in enumerate(ring):
-        j = (i + 1) % len(ring)
-        q, r, s = ring[j], inner[j], inner[i]
-        rim = [(*p, top(p[1]) - ease), (*q, top(q[1]) - ease)]
-        face(m, [*rim, (*r, top(r[1])), (*s, top(s[1]))], 0.96)
-        foot = [(*v, top(v[1]) - STEP - 0.02) for v in (p, q)]
-        face(m, [*foot, *rim[::-1]], 0.86)
+                face(material, [(x, y, grade.level(max(x, 15.344), y) - below) for x, y in pts], uv=uv)
     return m

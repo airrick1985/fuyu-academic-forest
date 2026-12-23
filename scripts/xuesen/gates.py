@@ -17,9 +17,8 @@ FRAME = 0.03
 STEEL, BRONZE = tint((53, 53, 54)), tint((163, 133, 95))
 # The 0604 view 02 gives the heights at the entrance, scaled from the 2.95 m opening.
 # The fixed grilles there are as high as the boundary fence on its kerb.
-FLOOR = -0.054  # The walk, a step below the door sill.
-HIGH, LEAF = FLOOR + 2.25, FLOOR + 2.60
-RAILS = (FLOOR + 0.53, FLOOR + 1.96)
+FLOOR, HIGH, LEAF = 0.006, 2.25, 2.60
+RAILS = (0.53, 1.96)
 OPENING = (-2.275, 0.674)
 LINE = 21.014  # Garden face of the posts and of the closed leaves.
 POSTS = [(LINE, y, LINE + 0.15, y + 0.15) for y in (-3.854, -2.425, 0.674, 1.588)]

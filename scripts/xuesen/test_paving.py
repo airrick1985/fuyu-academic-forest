@@ -29,18 +29,13 @@ class PavingTest(unittest.TestCase):
         lawn = shapely.union_all(shapely.polygons(next(plan_triangles("Lawn"))[:, :, :2]), grid_size=0.00001)
         self.assertLess(lawn.intersection(entry).area, 1e-4)
 
-    def test_landing_is_a_step_of_6_cm(self):
-        def heights(name, x, y):
+    def test_landing_is_flush(self):
+        def height(name, x, y):
             p = next(plan_triangles(name)).reshape(-1, 3)
-            return p[np.hypot(p[:, 0] - x, p[:, 1] - y) < 0.02, 2]
+            return p[np.hypot(p[:, 0] - x, p[:, 1] - y) < 0.02, 2].max()
 
-        for x, y in [(15.59, -2.255), (16.54, -1.875), (16.54, 2.025), (15.59, 2.565)]:
-            top = heights("Entrance stone", x, y).max()
-            self.assertAlmostEqual(top - heights("Banded granite", x, y).max(), 0.06, delta=0.006, msg=(x, y))
-        self.assertAlmostEqual(heights("Entrance stone", 16.54, -1.875).max(), 0.006, places=4)  # Level with the sill.
-        # Back at the surveyed levels beside the ramp and at the street.
-        self.assertAlmostEqual(heights("Banded granite", 16.54, 4.025).max(), -0.60, places=4)
-        self.assertAlmostEqual(heights("Banded granite", 40.174, 1.929).max(), 0.006 - 0.9, places=3)
+        for x, y in [(15.59, -2.325), (16.54, -1.875), (16.54, 2.025), (15.59, 2.625), (15.59, -3.62)]:
+            self.assertAlmostEqual(height("Entrance stone", x, y), height("Banded granite", x, y), delta=0.006, msg=(x, y))
 
     def test_connected_walk(self):
         parts = sorted(self.walk.geoms, key=lambda p: p.area)

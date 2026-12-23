@@ -1,7 +1,7 @@
 {
-  "version": "1.0.192",
-  "timestamp": 1798015840383,
-  "generatedAt": "2026-12-23T08:50:40.383Z",
+  "version": "1.0.193",
+  "timestamp": 1798016275323,
+  "generatedAt": "2026-12-23T08:57:55.323Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "b4bec1621e6f",
-      "size": 48291,
-      "mtime": 1798015778447.0337
+      "hash": "916e555f425b",
+      "size": 48161,
+      "mtime": 1798016275058.78
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1379,19 +1379,19 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "9a8c8b516e1f",
+      "hash": "d1284a3a3a5a",
       "size": 29602,
-      "mtime": 1798015778455.4392
+      "mtime": 1798016207125.9895
     },
     "assets/models/viewer.js": {
-      "hash": "be5dcb124ad1",
+      "hash": "c5afeebcb64b",
       "size": 53946,
-      "mtime": 1798015778453.1868
+      "mtime": 1798016207124.667
     },
     "assets/models/xuesen.glb": {
-      "hash": "66dc6cffe575",
-      "size": 12410760,
-      "mtime": 1798015783668.1921
+      "hash": "00b48e8ea472",
+      "size": 12407964,
+      "mtime": 1798016210476.1758
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1614,9 +1614,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "6462b5aa403b",
+      "hash": "9d8424a0bf67",
       "size": 68583,
-      "mtime": 1798015778454.5393
+      "mtime": 1798016207125.4792
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",

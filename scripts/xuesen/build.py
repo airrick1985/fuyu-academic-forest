@@ -1097,10 +1097,9 @@ for a, b in [(-3.38, -2.48), (2.77, 3.67)]:
     E.glazing(a, b, 14.95, 3.30, ground["W30"])
 E.block(dark, -2.22, 2.56, 14, 15.14, 0, 8.3)
 entrance(E, lobby, marble, dark, black, light)
-# The bays on either side are lower than the sill. Take the portal down to them.
-for a, b, c, d in [(1.977, 2.565, 1.95, 2.56), (-2.255, -1.667, -2.22, -1.6)]:
-    E.block(marble, a, b, 14.6, 15.59, -0.25, 0)
-    E.block(dark, c, d, 14, 14.6, -0.25, 0)
+# The stone in front falls with the walk on the +Y side. Take the portal down to it.
+E.block(marble, 1.977, 2.565, 14.6, 15.59, -0.25, 0)
+E.block(dark, 1.95, 2.56, 14, 14.6, -0.25, 0)
 E.glazing(-0.5, 1.0, 11.3625, levels[1] + 0.10, sliding(1.50, 2.30))
 # A5's bathroom W8 faces its service balcony. Glazed last, so that the lit
 # windows elsewhere stay where they were.

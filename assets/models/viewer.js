@@ -1166,7 +1166,7 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=38');
+        : await loader.loadAsync('./xuesen.glb?v=39');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
