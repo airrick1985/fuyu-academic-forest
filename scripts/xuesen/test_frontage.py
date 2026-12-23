@@ -50,10 +50,9 @@ class FrontageTest(unittest.TestCase):
 
     def test_pedestrian_gate(self):
         self.assertAlmostEqual(self.top("Banded granite", 17.24, 14.175), -1, places=4)
-        a = self.top("Aluminium", 16.54, 14.175)
-        b = self.top("Aluminium", 17.94, 14.175)
-        self.assertAlmostEqual(a, b, places=4)
-        self.assertAlmostEqual(self.top("Aluminium", 17.88, 15.49), 0.84, places=4)
+        # The posts either side of the 1.40 m opening, from the 4/14 plan.
+        for x in (16.534, 18.004):
+            self.assertAlmostEqual(self.top("Aluminium", x, 14.165), 0.88, places=4)
 
 
 if __name__ == "__main__":

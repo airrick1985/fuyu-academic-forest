@@ -247,6 +247,7 @@ export function nightShader(name) {
             effect = flood + garden(false);
             break;
         case 'Banded granite':
+        case 'Entrance stone':
         case 'Stone pavers':
         case 'Garden stepping stones':
         case 'Garden gravel':

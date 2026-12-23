@@ -358,7 +358,8 @@ def save(path, creek):
         approach = (x > 20.95) & (y > -4.01) & (y < 1.94) & (z > -0.9)
         if name.startswith(("T", "Bark", "Planting")):
             approach = (x > 20.95) & (y > -5) & (y < 3.0)
-        if name.startswith("Site "):
+        # The gate leaves hang level from their posts.
+        if name.startswith(("Site ", "Gate leaf")):
             approach[:] = False
         z[approach] -= np.minimum(0.9, (x[approach] - 20.95) * 0.9 / (39.98 - 20.95))
         pos = np.column_stack((s * x - c * y, z + 1, -c * x - s * y)).astype("<f4")

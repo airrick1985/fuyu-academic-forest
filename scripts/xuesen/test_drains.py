@@ -30,6 +30,18 @@ class DrainTest(unittest.TestCase):
                 self.assertLess(max(tops), 0.035, pit)
                 self.assertLess(min(over), -0.03, pit)
 
+    def test_channels_lie_on_the_paving(self):
+        points = np.array([q[:3] for poly in faces["Drain covers"] for q in poly])
+        for x0, y0, x1, y1 in drains.channels:
+            with self.subTest(channel=(x0, y0)):
+                x, y = points[:, 0], points[:, 1]
+                near = points[(x > x0 - 1e-6) & (x < x1 + 1e-6) & (y > y0 - 1e-6) & (y < y1 + 1e-6)]
+                self.assertAlmostEqual(np.ptp(near[:, 0]), x1 - x0, places=6)
+                self.assertAlmostEqual(np.ptp(near[:, 1]), y1 - y0, places=6)
+                over = [z - drains.ground(x, y) for x, y, z in near]
+                self.assertGreater(min(over), -0.0005)
+                self.assertTrue(0.016 < max(over) < 0.030, max(over))
+
     def test_planting_leaves_the_covers_open(self):
         self.assertGreater(min(drains.covers.distance(Point(s[:2])) for s in shrub_bases), 0.149)
 

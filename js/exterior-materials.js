@@ -1,4 +1,4 @@
-import { balconyLamps, gardenLamps, gardenMap, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=8';
+import { balconyLamps, gardenLamps, gardenMap, nightFunctions, nightLevels, nightShader } from './exterior-night.js?v=9';
 import * as THREE from '../assets/vendor/three/three.module.min.js';
 
 // All reflection rays are in glTF metres (Y up, north -Z). The Google overlay
@@ -352,7 +352,8 @@ export function finishExterior(root, { city, forest, atmosphere }) {
             front = name === 'Lobby glazing',
             guard = name === 'Smoked balustrade';
         const windowPane = guard || front || name === 'Insulated glass' || name === 'Interior glass';
-        const bronze = ['Bronze blades', 'Crown uplight', 'Aluminium'].includes(name);
+        const bronze =
+            ['Bronze blades', 'Crown uplight', 'Aluminium'].includes(name) || name.startsWith('Gate leaf');
         const rose = name === 'Rose gold entrance';
         const lighting = nightShader(name);
         if (!pond && !stream && !windowPane && !bronze && !rose && !lighting) return;

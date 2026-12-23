@@ -10,6 +10,7 @@ Neither sheet details the cover: a galvanised grating in a concrete frame is ass
 
 from functools import cache
 
+import grade
 import numpy as np
 import shapely
 from mesh import face, faces, mat
@@ -38,6 +39,9 @@ def square(pit, half=SIZE / 2):
     return affinity.rotate(box(x - half, y - half, x + half, y + half), turn)
 
 
+# This one lies across the break where the walk starts to fall, so the lawn would
+# come up through the middle of its cover. It has a hole instead.
+hole = square((20.51, 2.05, 0))
 covers = shapely.union_all([square(p) for p in pits])
 # The clipped hedge needs more room than the low shrubs.
 clear = {True: covers.buffer(0.25), False: covers.buffer(0.15)}
@@ -61,6 +65,8 @@ def upward():
 
 
 def ground(x, y):
+    if hole.buffer(0.001).covers(shapely.Point(x, y)):
+        return grade.level(x, y) - 0.079  # As the lawn beside the walk is laid.
     found, tree = upward()
     hits = [found[i] for i in tree.query(shapely.Point(x, y).buffer(0.002), predicate="intersects")]
     return max(p[2] - (n[0] * (x - p[0]) + n[1] * (y - p[1])) / n[2] for p, n, _ in hits)
@@ -104,3 +110,38 @@ def drains():
         # Bearing bars at 34 mm centres.
         for u in np.linspace(-reach, reach, 15)[1:-1]:
             bar(u - 0.006, u + 0.006, -reach, reach, WELL, TOP - 0.001, STEEL)
+
+
+# 截水溝 layer of the 4/14 plan: under the entrance gate, across the walk on both
+# sides of the entrance and halfway along the approach.
+channels = [
+    (21.034, -2.255, 21.194, 0.654),
+    (16.554, -4.306, 17.914, -4.146),
+    (16.554, 3.945, 17.914, 4.105),
+    (32.326, -2.224, 32.486, 0.136),
+]
+
+
+def trench(bounds, level):
+    """截水溝: a grated channel with the same bars as the pits, laid from edge to edge
+    of the paving. The bars cross it, as in the hatch on the plan."""
+    x0, y0, x1, y1 = bounds
+    m, k = "Drain covers", 0.012
+
+    def bar(a, b, c, d, high, light, sides=True):
+        top = [(a, c), (b, c), (b, d), (a, d)]
+        ground = [level(*q) for q in top]
+        face(m, [(*q, z + high) for q, z in zip(top, ground)], light)
+        if sides:
+            for i in range(4):
+                p, q, z, w = top[i - 1], top[i], ground[i - 1], ground[i]
+                face(m, [(*p, z), (*q, w), (*q, w + high), (*p, z + high)], light * 0.6)
+
+    bar(x0 + k, x1 - k, y0 + k, y1 - k, WELL, DARK, sides=False)
+    for q in [(x0, x1, y0, y0 + k), (x0, x1, y1 - k, y1), (x0, x0 + k, y0 + k, y1 - k), (x1 - k, x1, y0 + k, y1 - k)]:
+        bar(*q, TOP, STEEL)
+    along_y = y1 - y0 > x1 - x0
+    a, b = (y0, y1) if along_y else (x0, x1)
+    for s in np.linspace(a + k, b - k, round((b - a) / 0.034) + 1)[1:-1]:
+        q = (x0 + k, x1 - k, s - 0.006, s + 0.006) if along_y else (s - 0.006, s + 0.006, y0 + k, y1 - k)
+        bar(*q, TOP - 0.001, STEEL)

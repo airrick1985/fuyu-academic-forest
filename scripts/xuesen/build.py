@@ -6,15 +6,16 @@ from pathlib import Path
 
 import barrier
 import creek_garden
+import gates
 import grade
 import numpy as np
-from drains import drains
+from drains import channels, drains, hole, trench
 from entrance import entrance
 from fence import fence, footprint as fence_base
 from frontage import gate, low, service, surface, wing
 from landscape import beds, plant
 from mesh import contact_shadows, face, faces, finishes, mat, prism, save, texture
-from paving import footprint, pave
+from paving import entry, footprint, landing as doorstep, level, pave, pave_entry
 from PIL import Image
 from pond import LIFT, basin, courtyard, rim, slope, terrace
 from shapely import LineString, Polygon, box, union_all
@@ -1096,6 +1097,10 @@ for a, b in [(-3.38, -2.48), (2.77, 3.67)]:
     E.glazing(a, b, 14.95, 3.30, ground["W30"])
 E.block(dark, -2.22, 2.56, 14, 15.14, 0, 8.3)
 entrance(E, lobby, marble, dark, black, light)
+# The bays on either side are lower than the sill. Take the portal down to them.
+for a, b, c, d in [(1.977, 2.565, 1.95, 2.56), (-2.255, -1.667, -2.22, -1.6)]:
+    E.block(marble, a, b, 14.6, 15.59, -0.25, 0)
+    E.block(dark, c, d, 14, 14.6, -0.25, 0)
 E.glazing(-0.5, 1.0, 11.3625, levels[1] + 0.10, sliding(1.50, 2.30))
 # A5's bathroom W8 faces its service balcony. Glazed last, so that the lit
 # windows elsewhere stay where they were.
@@ -1111,7 +1116,7 @@ N.door(-5.35, -4.15, -2.59, -0.06)
 
 # North garage portal, recessed rolling gate, ticket island and curb.
 wing(B, wall, stone, roof, white, black, dark)
-gate(B, black, dark, copper)
+gate(B, black, dark)
 
 # NE elevation, read from outside (+Y), so X decreases from left to right.
 # The last metre of blades steps down under the projecting side canopy.
@@ -1189,12 +1194,16 @@ prism(drive, slab.difference(low).difference(fence_base), -2.20, -0.94, undersid
 fence(wall, black)
 walk = footprint(lot)
 walk_finish = pave(walk, stone)
+entry_stone = pave_entry(walk, joint)
 garden = lot.buffer(-0.14, join_style=2).difference(driveway).intersection(box(-38, -19.1, 20.83, 25))
 # Keep lawn out of the lowered plaza and both flared garage approaches.
-garden = garden.difference(walk).difference(service)
+garden = garden.difference(walk).difference(doorstep).difference(service)
 # A8's walled terrace and the column beside the lounge door stand on the lawn strip.
 garden = garden.difference(box(-16.09, -3.86, -14.3, 4.17)).difference(box(-15.30, -5.0, -14.3, -3.70))
-flat = garden.difference(low).difference(creek_garden.path).difference(creek_garden.landing).difference(basin)
+beds_ground = garden  # With the bays beside the portal, so that every plant keeps its draws.
+garden = garden.difference(entry).difference(hole)
+# The soil stops at the walls. It showed under the window where the stone falls away.
+flat = garden.difference(ground_floor).difference(low).difference(creek_garden.path).difference(creek_garden.landing).difference(basin)
 prism(hedge, flat, -0.94, -0.26)
 low_garden = box(-38, -19.3, -14.39, 16).union(box(-15.3, 4.425, -3.9375, 16))
 prism(grass, flat.intersection(low_garden), -0.26, -0.225, underside=False)
@@ -1242,42 +1251,25 @@ for x in np.arange(6.97, 13.9, 0.16):
 approach_beds = lot.intersection(box(20.83, -4.005, 40.622, 1.929)).difference(walk)
 prism(grass, approach_beds, -0.94, -0.065, underside=False)
 
-# 6/8 render and the 4/2 shrub plan: a yew-pine hedge lines the east boundary
-# (SOLID beds in beds.json), with no kerb. Railings remain only between the
-# south gate post and the hedge.
-for a, b in [(-3.41, -2.32)]:
-    for x in np.arange(a + 0.06, b, 0.16):
-        z = grade.level(20.73, x) - 0.006
-        E.block(black, x - 0.028, x + 0.028, 20.575, 20.73, z - 0.02, z + 1.84)
-    cuts = [a] + [y for y in grade.path_y if a < y < b] + [b]
-    for v, w in itertools.pairwise(cuts):
-        p = grade.level(20.73, v) - 0.006
-        q = grade.level(20.73, w) - 0.006
-        for m, x0, x1, h, k in [(dark, 20.52, 20.8, -0.10, 0.22), (black, 20.59, 20.72, 1.63, 1.71)]:
-            for x, y in [(x1, x0), (x0, x1)]:
-                lo, hi = (v, w) if x > y else (w, v)
-                l, r = (p, q) if x > y else (q, p)
-                face(m, [(x, lo, l + h), (x, hi, r + h), (x, hi, r + k), (x, lo, l + k)])
-            face(m, [(x0, v, p + k), (x1, v, p + k), (x1, w, q + k), (x0, w, q + k)])
-for y in [-2.39, 1.76]:
-    # 6/4 landscape rendering: slim dark posts, no stone piers.
-    B(black, 20.60, 20.70, y - 0.05, y + 0.05, -0.066, 2.56)
-    B(black, 18.94, 20.45, y - 0.04, y + 0.04, 0, 2.43)
-    N.screen(18.88, 20.46, y + 0.058, 0, 2.56, 13, black, 0.04)
+# 4/14 plan: grille gates at the neck of the lot. The yew-pine hedge of the shrub
+# plan (SOLID beds in beds.json) lines the rest of the east boundary, with no kerb.
+gates.main_entrance(B, black)
 courtyard(pond, rock, joint, dark, black, B, flags, wall, grass)
 # The columns that stand on the ground, from the undersides of their blocks.
 feet = [Polygon([q[:2] for q in p]) for p in faces["Ivory ceramic"] if max(q[2] for q in p) < 0.01]
 columns = union_all([p for p in feet if p.area > 0.01])
-trees, shrub_bases = plant(garden, walk, hedge, podium, columns)
+trees, shrub_bases = plant(beds_ground, walk | doorstep, hedge, podium, columns)
 # 0414 plan: gravel, not lawn, runs from the tree well to the paved corner.
 apron = garden.intersection(creek_garden.tree_centre.buffer(2.6)).difference(
     union_all([creek_garden.clear, *(Polygon(outline).buffer(0) for _, outline in beds)])
 )
 prism("Garden gravel", apron, -0.26, -0.203, underside=False)
 drains()
+for channel in channels:
+    trench(channel, level)
 
 contact_shadows(
-    [grass, walk_finish, drive],
+    [grass, walk_finish, entry_stone, drive],
     [
         podium.buffer(0.45),
         fence_base.buffer(0.03),

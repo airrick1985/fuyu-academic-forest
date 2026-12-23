@@ -2,6 +2,7 @@
 
 import itertools
 
+import gates
 import grade
 import shapely
 from mesh import face, materials, prism
@@ -89,31 +90,10 @@ def wing(B, wall, stone, roof, white, black, dark):
         prism(stone,Polygon([a,b,d,c]),-2.18,-1.10-.15*i,underside=False)
 
 
-def gate(B, black, dark, copper):
+def gate(B, black, dark):
     # 4/14 second-stage plan: open 1.40 m leaf, hinge on the high-X side,
     # fixed panels between the corner pier and the eastern boundary fence.
-    z = grade.level(17.24, 14.175)
-    for x in (16.48, 18.0):
-        B(black, x - 0.06, x + 0.06, 14.055, 14.175, z - 0.09, z + 1.88)
-    for a, b in [(15.2375, 16.42), (18.06, 20.73)]:
-        for h in (0.16, 1.63):
-            B(black, a, b, 14.055, 14.10, z + h, z + h + 0.068)
-        n = round((b - a) / 0.116)
-        for i in range(n):
-            x = a + (i + 0.5) * (b - a) / n
-            B(black, x - 0.017, x + 0.017, 14.10, 14.18 if i % 3 else 14.21, z + 0.025, z + 1.82)
-    for y in (14.095, 15.43):
-        B(black, 17.88, 17.94, y, y + 0.06, z + 0.045, z + 1.84)
-    for h in (0.045, 1.765):
-        B(black, 17.88, 17.94, 14.15, 15.43, z + h, z + h + 0.075)
-    for i in range(11):
-        y = 14.22 + 0.114 * i
-        B(black, 17.93, 18.035 if i % 3 else 18.06, y, y + 0.032, z + 0.12, z + 1.765)
-    for h in (0.21, 1.47):
-        B(dark, 17.91, 17.98, 14.142, 14.20, z + h, z + h + 0.13)
-    for h in (0.77, 1.07):
-        B(copper, 17.793, 17.89, 15.337, 15.375, z + h, z + h + 0.035)
-    B(copper, 17.77, 17.8, 15.335, 15.378, z + 0.71, z + 1.17)
+    gates.side_walk(B, black)
     surface(dark, box(16.54, 13.975, 17.94, 14.17), 0.004)
     for i in range(22):
         x = 16.55 + i * 0.064

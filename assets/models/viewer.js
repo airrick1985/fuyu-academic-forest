@@ -6,7 +6,7 @@ import { cutLevel, interiorPlan } from './interior.js?v=30';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=3';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=21';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=22';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });
@@ -330,15 +330,17 @@ window.addEventListener(
         const shortcut = !editing && event.code === 'KeyH';
         const shoot = !editing && !photoPanel.hidden && event.code === 'KeyP';
         const boom = !editing && event.code === 'KeyG';
+        const swing = !editing && event.code === 'KeyO';
         const closing =
             event.key === 'Escape' &&
             (uiHidden || !photoPanel.hidden || picker.open || section.on || (chosen && !free.active));
-        if (!shortcut && !shoot && !boom && !closing) return;
+        if (!shortcut && !shoot && !boom && !swing && !closing) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!event.repeat) {
             if (shoot) shutter.click();
             else if (boom) toggleBarrier();
+            else if (swing) toggleGate(nearestGate());
             else if (shortcut || uiHidden) toggleInterface();
             else if (!photoPanel.hidden) togglePhoto();
             else if (picker.open) picker.close();
@@ -378,6 +380,7 @@ function setOrbit(enabled) {
     orbitTime = 0;
     orbit.hidden = focus !== 0;
     showBoomButton();
+    showGateButton();
     orbit.setAttribute('aria-pressed', String(enabled));
     orbit.querySelector('span').textContent = enabled ? '暫停旋轉' : '自動旋轉';
 }
@@ -417,22 +420,96 @@ function moveBarrier(ms) {
     r.shadowMap.needsUpdate = true;
     draw();
 }
-// Whether the pointer is on the barrier, with nothing standing in front of it.
-function hitsBarrier(e) {
-    if (!barrier.arms.length || section.open) return false;
+// Grille gates of the main entrance and of the walk beside the ramp. The model holds
+// the leaves open, as in the rendering. `shut` runs from 0 to 1 as they close.
+const gateButton = document.querySelector('#gate');
+const gates = new Map();
+function addLeaf(mesh) {
+    const { gate, gateHinge, gateSwing } = mesh.material.userData;
+    const hinge = plan(...gateHinge);
+    mesh.geometry.translate(-hinge.x, -hinge.y, -hinge.z);
+    mesh.geometry.computeBoundingBox();
+    mesh.position.copy(hinge);
+    if (!gates.has(gate)) gates.set(gate, { leaves: [], closed: false, shut: 0, lastMotion: 0 });
+    gates.get(gate).leaves.push({ mesh, swing: T.MathUtils.degToRad(gateSwing) });
+}
+function showGateButton() {
+    const gate = gates.get(gateViews[focus]);
+    gateButton.hidden = !gate;
+    if (gate) gateButton.textContent = (gate.closed ? '打開' : '關閉') + (focus === garageView ? '步道門' : '格柵門');
+}
+function toggleGate(gate) {
+    if (!gate) return;
+    gate.closed = !gate.closed;
+    gate.lastMotion = performance.now();
+    showGateButton();
+}
+gateButton.onclick = () => toggleGate(gates.get(gateViews[focus]));
+function nearestGate() {
+    const range = (gate) => gate.leaves[0].mesh.position.distanceTo(cam.position);
+    return section.open ? null : [...gates.values()].sort((a, b) => range(a) - range(b))[0];
+}
+function moveGates(ms) {
+    let moved = false;
+    for (const gate of gates.values()) {
+        if (gate.shut === Number(gate.closed)) continue;
+        const step = reducedMotion.matches ? 1 : Math.max(0, ms - gate.lastMotion) / 1700;
+        gate.lastMotion = ms;
+        gate.shut = T.MathUtils.clamp(gate.shut + (gate.closed ? step : -step), 0, 1);
+        const eased = gate.shut * gate.shut * (3 - 2 * gate.shut);
+        for (const { mesh, swing } of gate.leaves) mesh.rotation.y = eased * swing;
+        moved = true;
+        // The walk is out of frame on the left of the ramp, so back away until it shows.
+        if (focus === garageView && !free.active) {
+            const wide = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * Math.max(1.22, innerWidth / innerHeight);
+            const pull = 1 - Math.exp(-step * 7);
+            dist += Math.max(0, 7.9 / wide - dist) * pull;
+        }
+    }
+    if (!moved) return;
+    r.shadowMap.needsUpdate = true;
+    draw();
+}
+// What a tap would move, the car barrier or a gate, if nothing solid stands in front.
+function movable(e) {
+    if (section.open || !ready) return null;
     const ray = new T.Raycaster();
     ray.setFromCamera({ x: (2 * e.clientX) / innerWidth - 1, y: 1 - (2 * e.clientY) / innerHeight }, cam);
-    const hit = ray.intersectObjects([barrier.cabinet, ...barrier.arms.map((a) => a.mesh)], false)[0];
-    if (!hit) return false;
-    // Only test the whole model when the ray actually crosses the barrier.
-    ray.far = hit.distance;
-    const front = ray.intersectObject(hit.object.parent)[0]?.distance ?? Infinity;
-    return front >= hit.distance - 0.01;
+    let toggle = null,
+        distance = Infinity,
+        model;
+    const boom = barrier.cabinet && ray.intersectObjects([barrier.cabinet, ...barrier.arms.map((a) => a.mesh)], false)[0];
+    if (boom) {
+        toggle = toggleBarrier;
+        distance = boom.distance;
+        model = boom.object.parent;
+    }
+    // A grille is mostly gaps, so a leaf answers over its whole outline.
+    for (const gate of picker.open ? [] : gates.values()) {
+        for (const { mesh } of gate.leaves) {
+            const local = ray.ray.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
+            const hit = local.intersectBox(mesh.geometry.boundingBox, new T.Vector3());
+            const range = hit ? hit.distanceTo(local.origin) : Infinity;
+            if (range >= distance) continue;
+            toggle = () => toggleGate(gate);
+            distance = range;
+            model = mesh.parent;
+        }
+    }
+    if (!toggle) return null;
+    // Only test the whole model when the ray actually crosses one of them.
+    ray.far = distance;
+    const solid = model.children.filter((o) => o.isMesh && !o.material.alphaTest);
+    const front = ray.intersectObjects(solid, false)[0]?.distance ?? Infinity;
+    return front >= distance - 0.01 ? toggle : null;
 }
 
 let lastFrame = 0;
 function tick(ms) {
-    if (!document.hidden) moveBarrier(ms);
+    if (!document.hidden) {
+        moveBarrier(ms);
+        moveGates(ms);
+    }
     if (section.rising && !document.hidden) raiseWalls(ms);
     if (trip && !document.hidden) {
         moveToUnit(ms);
@@ -468,6 +545,8 @@ let intro = 0,
     lift = 21;
 const garageView = 8;
 const siteView = 9;
+// The gate that each view looks at.
+const gateViews = { 4: 'entrance', 7: 'entrance', [garageView]: 'walk' };
 const unitView = 10; // 選戶，不在下方的視角列
 const targets = {
     4: [15.22, 0.155],
@@ -978,11 +1057,11 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerleave', () => point(null));
 canvas.addEventListener('pointerup', (e) => {
-    const onGate = boomTap?.pointerId === e.pointerId && hitsBarrier(e);
+    const toggle = boomTap?.pointerId === e.pointerId && movable(e);
     boomTap = null;
-    if (onGate) {
+    if (toggle) {
         pickTap = null;
-        return toggleBarrier();
+        return toggle();
     }
     if (pickTap?.pointerId !== e.pointerId) return;
     pickTap = null;
@@ -1062,7 +1141,7 @@ canvas.onwheel = (e) => {
     draw();
 };
 canvas.ondblclick = (e) => {
-    if (hitsBarrier(e)) return;
+    if (movable(e)) return;
     // A second click on the facade still belongs to choosing a unit.
     if (!free.active && !picker.open && !section.on) view(0);
 };
@@ -1087,13 +1166,14 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=36');
+        : await loader.loadAsync('./xuesen.glb?v=38');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
         if (m.userData.xuesenGlow)
             lights.push([m, m.emissive.clone(), new T.Color().fromArray(m.userData.xuesenGlow)]);
         if (m.userData.boomCabinet) barrier.cabinet = o;
+        if (m.userData.gate) addLeaf(o);
         if (m.userData.boomPivot) {
             const pivot = plan(...m.userData.boomPivot);
             o.geometry.translate(-pivot.x, -pivot.y, -pivot.z);

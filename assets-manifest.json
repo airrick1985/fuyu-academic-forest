@@ -1,7 +1,7 @@
 {
-  "version": "1.0.190",
-  "timestamp": 1798012054719,
-  "generatedAt": "2026-12-23T07:47:34.719Z",
+  "version": "1.0.192",
+  "timestamp": 1798015840383,
+  "generatedAt": "2026-12-23T08:50:40.383Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "d8be9b7a9de3",
-      "size": 45844,
-      "mtime": 1798012002917.4663
+      "hash": "b4bec1621e6f",
+      "size": 48291,
+      "mtime": 1798015778447.0337
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1379,19 +1379,19 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "fff232238f75",
-      "size": 29261,
-      "mtime": 1798011979341.882
+      "hash": "9a8c8b516e1f",
+      "size": 29602,
+      "mtime": 1798015778455.4392
     },
     "assets/models/viewer.js": {
-      "hash": "babf77d72909",
-      "size": 50415,
-      "mtime": 1798011979341.6965
+      "hash": "be5dcb124ad1",
+      "size": 53946,
+      "mtime": 1798015778453.1868
     },
     "assets/models/xuesen.glb": {
-      "hash": "dc8b3600137d",
-      "size": 12295148,
-      "mtime": 1798011981018.34
+      "hash": "66dc6cffe575",
+      "size": 12410760,
+      "mtime": 1798015783668.1921
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1599,14 +1599,14 @@
       "mtime": 1784966939509.4324
     },
     "js/exterior-materials.js": {
-      "hash": "f0e219757e6e",
-      "size": 20107,
-      "mtime": 1798011420966.1492
+      "hash": "e0b49d2d31b4",
+      "size": 20151,
+      "mtime": 1798015175402.9019
     },
     "js/exterior-night.js": {
-      "hash": "d988f15b381d",
-      "size": 17937,
-      "mtime": 1798011420966.2515
+      "hash": "154649c873de",
+      "size": 17968,
+      "mtime": 1798015175403.1213
     },
     "js/fireflies.js": {
       "hash": "6f5ec9c2391b",
@@ -1614,9 +1614,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "5009ea33c96d",
+      "hash": "6462b5aa403b",
       "size": 68583,
-      "mtime": 1798011979341.4395
+      "mtime": 1798015778454.5393
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",

@@ -9,6 +9,8 @@ import grade
 import creek_garden
 import drains
 import fence
+import gates
+import paving
 import shapely
 from mesh import face, mat, prism, texture
 from PIL import Image, ImageDraw
@@ -436,6 +438,7 @@ def plant(garden, walk, hedge, building, columns):
 
     shrub_bases = []
     clear_path = walk.buffer(0.12)
+    taken = paving.entry.buffer(0.12) | gates.footprint.buffer(0.12)
     # Bedding plants stop at the clipped hedges and do not grow through them.
     hedges = union_all([Polygon(outline).buffer(0) for key, outline in beds if key in ("SOLID", "TALL")])
     for key, outline in beds:
@@ -462,7 +465,8 @@ def plant(garden, walk, hedge, building, columns):
                     x, y = fence.behind(x, y)
                     p = Point(x, y)
                 # No plant over a drain pit. It still takes its draws, so the others stay put.
-                m = None if drains.clear[key == "SOLID"].contains(p) else mats[key]
+                # Nor on the entrance stone or in the gates.
+                m = None if drains.clear[key == "SOLID"].contains(p) or taken.contains(p) else mats[key]
                 if m:
                     shrub_bases.append((x, y, 0.32 if key != "SOLID" else 0.45))
                 ground = -0.228 if x < -14.39 or (x<-4 and y>4.425) else -0.06
