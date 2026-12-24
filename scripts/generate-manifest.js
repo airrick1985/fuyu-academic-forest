@@ -36,6 +36,7 @@ const CONFIG = {
     /\.git/,
     /dist/,
     /\.map$/,
+    /(^|\/)\.DS_Store$/,
     /generate-manifest\.js$/
   ]
 };

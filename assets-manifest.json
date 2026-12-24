@@ -1,18 +1,8 @@
 {
-  "version": "1.0.195",
-  "timestamp": 1798079455190,
-  "generatedAt": "2026-12-24T02:30:55.190Z",
+  "version": "1.0.196",
+  "timestamp": 1798080386730,
+  "generatedAt": "2026-12-24T02:46:26.730Z",
   "assets": {
-    "assets/.DS_Store": {
-      "hash": "e2e03b0c1f1a",
-      "size": 14340,
-      "mtime": 1797579035394.721
-    },
-    "assets/images/.DS_Store": {
-      "hash": "33811419e188",
-      "size": 10244,
-      "mtime": 1796012262760.6545
-    },
     "assets/images/360pano.webp": {
       "hash": "c6c3785fd4e1",
       "size": 23399190,
@@ -563,11 +553,6 @@
       "size": 390114,
       "mtime": 1781414738225.0962
     },
-    "assets/images/equipment/.DS_Store": {
-      "hash": "d65165279105",
-      "size": 6148,
-      "mtime": 1789034854140.662
-    },
     "assets/images/equipment/ES41890.md": {
       "hash": "88b71586e5f0",
       "size": 152,
@@ -927,11 +912,6 @@
       "hash": "4fe5bb0ba7fd",
       "size": 2208592,
       "mtime": 1774543339148.1106
-    },
-    "assets/images/layout/.DS_Store": {
-      "hash": "d65165279105",
-      "size": 6148,
-      "mtime": 1796012364159.766
     },
     "assets/images/layout/1F.webp": {
       "hash": "40908becd266",
