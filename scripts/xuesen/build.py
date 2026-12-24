@@ -1257,7 +1257,7 @@ courtyard(pond, rock, joint, dark, black, B, flags, wall, grass)
 # The columns that stand on the ground, from the undersides of their blocks.
 feet = [Polygon([q[:2] for q in p]) for p in faces["Ivory ceramic"] if max(q[2] for q in p) < 0.01]
 columns = union_all([p for p in feet if p.area > 0.01])
-trees, shrub_bases = plant(beds_ground, walk | doorstep, hedge, podium, columns)
+trees, shrub_bases = plant(beds_ground, walk | doorstep, hedge, podium | band, columns)
 # 0414 plan: gravel, not lawn, runs from the tree well to the paved corner.
 apron = garden.intersection(creek_garden.tree_centre.buffer(2.6)).difference(
     union_all([creek_garden.clear, *(Polygon(outline).buffer(0) for _, outline in beds)])

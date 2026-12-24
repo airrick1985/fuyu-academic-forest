@@ -24,13 +24,26 @@ def plan_triangles(name=None):
     # Invert the map bearing and 1F datum used in mesh.save.
     angle = np.radians(122.68)
     s, c = np.sin(angle), np.cos(angle)
-    for mesh in doc["meshes"]:
+    for node in doc["nodes"]:
+        mesh = doc["meshes"][node["mesh"]]
         if name is not None and mesh["name"] != name:
             continue
+        # Plants are drawn once and placed many times. The turns are all about Y.
+        each = node.get("extensions", {}).get("EXT_mesh_gpu_instancing", {}).get("attributes")
         for primitive in mesh["primitives"]:
-            x, z, y = read(primitive["attributes"]["POSITION"], 3).reshape(-1, 3).T
-            points = np.column_stack((s * x - c * y, -c * x - s * y, z - 1))
-            yield points[read(primitive["indices"], 1)].reshape(-1, 3, 3)
+            local = read(primitive["attributes"]["POSITION"], 3).reshape(-1, 3)
+            if each:
+                feet, sizes = (read(each[k], 3).reshape(-1, 3) for k in ("TRANSLATION", "SCALE"))
+                turn = 2 * np.arctan2(*read(each["ROTATION"], 4).reshape(-1, 4)[:, [1, 3]].T)
+                u, v, w = (local[None] * sizes[:, None]).transpose(2, 0, 1)
+                cos, sin = np.cos(turn)[:, None], np.sin(turn)[:, None]
+                placed = np.stack((u * cos + w * sin, v, w * cos - u * sin), 2) + feet[:, None]
+            else:
+                placed = local[None]
+            for points in placed:
+                x, z, y = points.T
+                points = np.column_stack((s * x - c * y, -c * x - s * y, z - 1))
+                yield points[read(primitive["indices"], 1)].reshape(-1, 3, 3)
 
 
 class OpeningTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.193",
-  "timestamp": 1798016275323,
-  "generatedAt": "2026-12-23T08:57:55.323Z",
+  "version": "1.0.195",
+  "timestamp": 1798079455190,
+  "generatedAt": "2026-12-24T02:30:55.190Z",
   "assets": {
     "assets/.DS_Store": {
       "hash": "e2e03b0c1f1a",
@@ -1209,9 +1209,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "916e555f425b",
-      "size": 48161,
-      "mtime": 1798016275058.78
+      "hash": "c5e1770a164d",
+      "size": 48900,
+      "mtime": 1798020240697.288
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1379,19 +1379,19 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "d1284a3a3a5a",
+      "hash": "1cc4e7b624b4",
       "size": 29602,
-      "mtime": 1798016207125.9895
+      "mtime": 1798018716177.1992
     },
     "assets/models/viewer.js": {
-      "hash": "c5afeebcb64b",
-      "size": 53946,
-      "mtime": 1798016207124.667
+      "hash": "ba884f9d5261",
+      "size": 55897,
+      "mtime": 1798019905097.6194
     },
     "assets/models/xuesen.glb": {
-      "hash": "00b48e8ea472",
-      "size": 12407964,
-      "mtime": 1798016210476.1758
+      "hash": "74a8cd1fb9bb",
+      "size": 12206316,
+      "mtime": 1798020211773.4446
     },
     "assets/pannellum/pannellum.min.css": {
       "hash": "273b96f3a2ec",
@@ -1599,9 +1599,9 @@
       "mtime": 1784966939509.4324
     },
     "js/exterior-materials.js": {
-      "hash": "e0b49d2d31b4",
-      "size": 20151,
-      "mtime": 1798015175402.9019
+      "hash": "535dc6559c8e",
+      "size": 22749,
+      "mtime": 1798019905096.75
     },
     "js/exterior-night.js": {
       "hash": "154649c873de",
@@ -1614,9 +1614,9 @@
       "mtime": 1797733608090.6125
     },
     "js/google-map.js": {
-      "hash": "9d8424a0bf67",
+      "hash": "b5730b12430b",
       "size": 68583,
-      "mtime": 1798016207125.4792
+      "mtime": 1798018716178.1157
     },
     "js/pwa-register.js": {
       "hash": "dc5c8ce26779",

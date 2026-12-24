@@ -266,6 +266,37 @@ const leafLight = /* glsl */ `
     outgoingLight += diffuseColor.rgb * vec3(1.,.96,.80) * (.34 * (1.-xsNight));
 `;
 
+// Plants of scripts/xuesen/flora.py. Their cards are lit as the rounded crown they
+// belong to, on both sides, and glow when the sun stands behind them.
+const foliageLight = /* glsl */ `
+    float xsBehind = max(0.,dot(normalize(xsPosition-xsEye),xsSun));
+    outgoingLight += diffuseColor.rgb * (1.-xsNight) * (vec3(.15,.155,.13)
+        + vec3(1.05,1.,.50) * (.20+.62*xsBehind*xsBehind*xsBehind) * smoothstep(0.,.12,xsSun.y));
+`;
+// Thousands of leaves fill the close views, and they need no gloss.
+function matt(m) {
+    const { name, color, map, alphaTest, side, vertexColors, userData } = m;
+    return Object.assign(new THREE.MeshLambertMaterial({ name, color, map, alphaTest, side, vertexColors }), { userData });
+}
+const foliageNormal = /* glsl */ `
+    #include <normal_fragment_begin>
+    normal = normalize(vNormal);
+`;
+// Small mips lose the leaves: hold the cover at a distance. A card seen on its edge
+// would be a streak, so it gives way to its neighbours.
+const foliageCover = /* glsl */ `
+    #include <map_fragment>
+    vec2 xsTexel = vMapUv*vec2(textureSize(map,0));
+    vec2 xsDx = dFdx(xsTexel), xsDy = dFdy(xsTexel);
+    diffuseColor.a *= 1.+.24*max(0.,.5*log2(max(dot(xsDx,xsDx),dot(xsDy,xsDy))));
+    vec3 xsCard = normalize(cross(dFdx(xsPosition),dFdy(xsPosition)));
+    diffuseColor.a *= smoothstep(.06,.30,abs(dot(xsCard,normalize(xsEye-xsPosition))));
+    // Leaves right in front of the eye would fill the picture.
+    diffuseColor.a *= smoothstep(.45,1.3,distance(xsEye,xsPosition));
+    // The core of a clipped plant shows the same leaves without their gaps.
+    if (vMapUv.x > 1.5) diffuseColor.a = 1.;
+`;
+
 export function finishExterior(root, { city, forest, atmosphere }) {
     const loader = new THREE.TextureLoader();
     const noise = noiseTexture();
@@ -324,16 +355,24 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         'Site asphalt': 0.12,
         'Site concrete': 0.19,
     };
+    const undergrowth = [],
+        leaves = new Map();
     root.traverse((o) => {
         if (!o.isMesh) return;
+        if (o.material.userData.foliage) {
+            if (!leaves.has(o.material)) leaves.set(o.material, matt(o.material));
+            o.material = leaves.get(o.material);
+        }
         const m = o.material,
             name = m.name;
+        if (o.isInstancedMesh && /^Planting /.test(name) && !name.includes('羅漢松')) undergrowth.push(o);
         // The GLB leaves normals implicit for flat facades. Three also needs
         // vertex normals to offset shadow lookups on the receiving surface.
         if (!o.geometry.hasAttribute('normal')) o.geometry.computeVertexNormals();
         o.receiveShadow = true;
         o.castShadow = name !== 'Garden pool' && name !== 'Site creek' && name !== 'Smoked balustrade';
-        if (m.map) m.map.anisotropy = m.alphaTest ? 2 : 8;
+        const foliage = m.userData.foliage;
+        if (m.map) m.map.anisotropy = foliage ? 4 : m.alphaTest ? 2 : 8;
         if (name === 'Soffit splash') {
             // Pools of lamplight on the wall: they add light and have no surface of their own.
             m.color.set(0);
@@ -377,18 +416,25 @@ export function finishExterior(root, { city, forest, atmosphere }) {
                   ? metal
                   : windowPane
                     ? glazing
-                    : m.alphaTest
-                      ? leafLight
-                      : '';
+                    : foliage
+                      ? foliageLight
+                      : m.alphaTest
+                        ? leafLight
+                        : '';
         m.customProgramCacheKey = () =>
-            (atmosphere ? 'xuesen-sky-' : 'xuesen-') + (m.alphaTest ? 'foliage' : name);
+            (atmosphere ? 'xuesen-sky-' : 'xuesen-') + (foliage ? 'plants' : m.alphaTest ? 'foliage' : name);
         m.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms, projected, atmosphere?.uniforms);
             shader.vertexShader =
                 'varying vec3 xsPosition;\n' +
                 shader.vertexShader.replace(
                     '#include <begin_vertex>',
-                    '#include <begin_vertex>\nxsPosition=position;',
+                    `#include <begin_vertex>
+                    #ifdef USE_INSTANCING
+                        xsPosition=(instanceMatrix*vec4(position,1.)).xyz;
+                    #else
+                        xsPosition=position;
+                    #endif`,
                 );
             const defines = guard ? '#define XS_GUARD\n' : front ? '#define XS_LOBBY\n' : '';
             shader.fragmentShader =
@@ -401,6 +447,10 @@ export function finishExterior(root, { city, forest, atmosphere }) {
                     '#include <opaque_fragment>',
                     finish + '\n' + lighting + '\n#include <opaque_fragment>',
                 );
+            if (foliage)
+                shader.fragmentShader = shader.fragmentShader
+                    .replace('#include <normal_fragment_begin>', foliageNormal)
+                    .replace('#include <map_fragment>', foliageCover);
         };
         m.needsUpdate = true;
     });
@@ -412,6 +462,7 @@ export function finishExterior(root, { city, forest, atmosphere }) {
         ready,
         trim,
         mirrors,
+        undergrowth,
         skyMaps: { noise, trees: uniforms.xsTrees },
         sun(direction) {
             uniforms.xsSun.value.copy(direction).normalize();

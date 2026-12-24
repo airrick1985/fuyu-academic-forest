@@ -16,6 +16,18 @@ from PIL import Image, ImageDraw, ImageFilter
 materials = {}
 faces = defaultdict(list)
 textures = {}
+plants = []
+
+
+class Plant:
+    """A plant drawn once and repeated. `form` holds points, normals, UVs, tints and
+    triangle indices in plan axes from its foot. Each place is a foot, a turn, a scale
+    and a tint. mesh.save does not lower these on the approach: their feet are final."""
+
+    def __init__(self, material, form, places):
+        self.material, self.form, self.places = material, form, places
+        if places:
+            plants.append(self)
 
 
 def texture(key, array, scale=None):
@@ -25,7 +37,7 @@ def texture(key, array, scale=None):
     textures[key] = (image, scale)
 
 
-def mat(name, rgb, rough=0.8, metal=0, tex=None, glow=None, mask=False, two_sided=False):
+def mat(name, rgb, rough=0.8, metal=0, tex=None, glow=None, mask=False, two_sided=False, foliage=False):
     srgb = np.array(list(bytes.fromhex(rgb))) / 255
     base = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
     pbr = {"baseColorFactor": [*base.tolist(), 1], "metallicFactor": metal, "roughnessFactor": rough}
@@ -42,6 +54,8 @@ def mat(name, rgb, rough=0.8, metal=0, tex=None, glow=None, mask=False, two_side
         m["doubleSided"] = True
     if mask:
         m.update(alphaMode="MASK", alphaCutoff=0.39)
+    if foliage:
+        m["extras"] = {"foliage": True}  # Lit from its own normals, see exterior-materials.js.
     materials[name] = (m, textures[tex][1] if tex else None)
     return name
 
@@ -329,15 +343,21 @@ def save(path, creek):
         access.append(dict(bufferView=v, componentType=code, count=len(arr), type=kind, **meta))
         return len(access) - 1
 
+    webp = []
     for name, (im, _) in textures.items():
         buf = io.BytesIO()
         png = im.mode == "RGBA"
-        im.save(buf, "PNG" if png else "JPEG", quality=88)
+        quality = im.info.get("webp")
+        webp.append(bool(quality))
+        if quality:
+            im.save(buf, "WEBP", quality=quality, method=4, exact=True)
+        else:
+            im.save(buf, "PNG" if png else "JPEG", quality=88)
         images.append(
             {
                 "name": name,
                 "bufferView": block(buf.getvalue()),
-                "mimeType": "image/png" if png else "image/jpeg",
+                "mimeType": "image/webp" if quality else "image/png" if png else "image/jpeg",
             }
         )
     angle = radians(122.68)
@@ -385,19 +405,69 @@ def save(path, creek):
                 "primitives": [{"attributes": att, "indices": ix, "material": list(materials).index(name)}],
             }
         )
+    nodes = [{"name": m["name"], "mesh": i} for i, m in enumerate(meshes)]
+    drawn = count
+    forms = {}
+
+    def shape(form):
+        # Plan axes to glTF: Y up. The turn of the site goes into every instance.
+        points, normals, uv, tint, index = form
+        pos, nor = (np.column_stack((v[:, 0], v[:, 2], -v[:, 1])).astype("<f4") for v in (points, normals))
+        rgb = np.full((len(pos), 4), 255, "u1")
+        rgb[:, :3] = np.rint(tint * 255).clip(0, 255)
+        att = {
+            "POSITION": attr(pos, "VEC3", 5126, min=pos.min(0).tolist(), max=pos.max(0).tolist()),
+            "NORMAL": attr(nor, "VEC3", 5126),
+            "COLOR_0": attr(rgb, "VEC4", 5121, normalized=True),
+            "TEXCOORD_0": attr(uv.astype("<f4"), "VEC2", 5126),
+        }
+        return {"attributes": att, "indices": attr(index.astype("<u2"), "SCALAR", 5123)}
+
+    for plant in plants:
+        # Groups of one form share its vertices.
+        if id(plant.form) not in forms:
+            forms[id(plant.form)] = shape(plant.form)
+            count += len(plant.form[-1]) // 3
+        drawn += len(plant.form[-1]) // 3 * len(plant.places)
+        feet, turns, scales, tints = zip(*plant.places)
+        x, y, z = np.array(feet).T
+        half = (np.array(turns) + np.arctan2(c, s)) / 2
+        size = np.array(scales)
+        each = {
+            "TRANSLATION": np.column_stack((s * x - c * y, z + 1, -c * x - s * y)),
+            "ROTATION": np.column_stack((0 * x, np.sin(half), 0 * x, np.cos(half))),
+            "SCALE": size[:, [0, 2, 1]],
+        }
+        if tints[0] is not None:
+            each["_COLOR_0"] = np.array(tints)
+        each = {k: attr(v.astype("<f4"), "VEC4" if k == "ROTATION" else "VEC3", 5126) for k, v in each.items()}
+        material = list(materials).index(plant.material)
+        meshes.append({"name": plant.material, "primitives": [{**forms[id(plant.form)], "material": material}]})
+        nodes.append(
+            {
+                "name": plant.material,
+                "mesh": len(meshes) - 1,
+                "extensions": {"EXT_mesh_gpu_instancing": {"attributes": each}},
+            }
+        )
     doc = {
         "asset": {"version": "2.0", "generator": "Xuesen / architectural model"},
         "scene": 0,
-        "scenes": [{"name": "富宇學森", "nodes": list(range(len(meshes)))}],
-        "nodes": [{"name": m["name"], "mesh": i} for i, m in enumerate(meshes)],
+        "scenes": [{"name": "富宇學森", "nodes": list(range(len(nodes)))}],
+        "nodes": nodes,
         "meshes": meshes,
         "accessors": access,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],
         "images": images,
-        "textures": [{"source": i} for i in range(len(images))],
+        "textures": [
+            {"extensions": {"EXT_texture_webp": {"source": i}}} if w else {"source": i} for i, w in enumerate(webp)
+        ],
         "materials": [a for a, b in materials.values()],
     }
+    used = ["EXT_texture_webp"] * any(webp) + ["EXT_mesh_gpu_instancing"] * bool(plants)
+    if used:
+        doc["extensionsUsed"] = doc["extensionsRequired"] = used
     # The viewer cuts a matching hole in its horizontal ground plane.
     doc["scenes"][0]["extras"] = {
         "creekBank": list(creek.exterior.coords)[:-1],
@@ -411,4 +481,4 @@ def save(path, creek):
         + struct.pack("<I4s", len(blob), b"BIN\0")
         + blob
     )
-    print(path, count, "triangles,", len(meshes), "meshes,", path.stat().st_size, "bytes")
+    print(path, count, "triangles,", drawn, "drawn,", len(meshes), "meshes,", path.stat().st_size, "bytes")

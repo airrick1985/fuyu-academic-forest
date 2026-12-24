@@ -6,7 +6,7 @@ import { cutLevel, interiorPlan } from './interior.js?v=30';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=3';
-import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=22';
+import { finishExterior, setSunlight } from '../../js/exterior-materials.js?v=23';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true });
@@ -182,6 +182,20 @@ async function prepareSection() {
     r.clippingPlanes = [];
     await compiled;
 }
+// What stands wholly behind a mirror cannot show in it. The clipping plane would
+// drop it too, but only after it has been drawn. Moving parts stay in.
+function behind(plane) {
+    const box = new T.Box3(), corner = new T.Vector3(), found = [];
+    const { x, y, z } = plane.normal;
+    sc.traverse((o) => {
+        if (!o.isMesh || o === sky || o === ground || o.position.lengthSq()) return;
+        box.setFromObject(o);
+        corner.set(x > 0 ? box.max.x : box.min.x, y > 0 ? box.max.y : box.min.y, z > 0 ? box.max.z : box.min.z);
+        if (plane.distanceToPoint(corner) < 0) found.push(o);
+    });
+    return found;
+}
+// The doors reflect the street. Its low planting is lost in them, so it is left out.
 function mirrors() {
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
@@ -216,7 +230,9 @@ function mirrors() {
         // Where no local geometry is reflected, the surface shader supplies the sky.
         sky.visible = false;
         mesh.visible = false;
-        if (!water) exterior.trim.visible = false;
+        mirror.unseen ??= [...behind(plane), ...(water ? [] : [exterior.trim, ...exterior.undergrowth])];
+        const left = mirror.unseen.filter((o) => o.visible);
+        for (const o of left) o.visible = false;
         r.clippingPlanes = [plane];
         r.setRenderTarget(target);
         exterior.update(reflected, performance.now() * 0.001);
@@ -225,7 +241,7 @@ function mirrors() {
         r.clippingPlanes = [];
         sky.visible = true;
         mesh.visible = true;
-        if (!water) exterior.trim.visible = true;
+        for (const o of left) o.visible = true;
         xsMirror.value = target.texture;
         xsMirrorMix.value = water ? 0.93 : 0.85;
     }
@@ -287,6 +303,7 @@ const shutterLabel = shutter.querySelector('strong');
 let shutterFeedback;
 shutter.onclick = () => {
     const name = '富宇學森-' + focalLength + 'mm-' + Date.now() + '.png';
+    setDetail(1);
     canvas.toBlob((image) => {
         clearTimeout(shutterFeedback);
         shutterLabel.textContent = image ? '已拍' : '失敗';
@@ -531,6 +548,7 @@ function tick(ms) {
         cam.layers.set(0);
         r.autoClear = true;
     }
+    keepPace(ms);
     requestAnimationFrame(tick);
 }
 const lights = [];
@@ -967,6 +985,39 @@ function draw() {
     labelSite();
     frame(performance.now() * 0.001);
     if (section.open < .3) marker.render(cam, solar.dusk);
+    pace.drawn = true;
+}
+// While the picture moves, a device that cannot keep up draws fewer pixels. It gets
+// all of them back once the picture rests.
+const pace = { share: 1, drawn: false, last: 0, frames: 0, gap: 16, rest: 0 };
+function setDetail(share) {
+    const ratio = Math.min(2, devicePixelRatio) * share;
+    if (Math.abs(r.getPixelRatio() - ratio) < 0.01) return;
+    r.setPixelRatio(ratio);
+    draw();
+    pace.drawn = false;
+}
+function keepPace(ms) {
+    const gap = ms - pace.last;
+    pace.last = ms;
+    if (!pace.drawn) {
+        pace.frames = 0;
+        if (pace.rest && ms - pace.rest > 250) {
+            pace.rest = 0;
+            setDetail(1);
+        }
+        return;
+    }
+    pace.drawn = false;
+    pace.rest = ms;
+    // The first frames after a rest carry its pause and any new shaders.
+    if (++pace.frames < 5 || gap > 400) return;
+    pace.gap += (gap - pace.gap) * 0.15;
+    if (pace.gap > 27 && pace.share > 0.6) {
+        pace.share *= 0.84;
+        pace.gap = 16;
+    }
+    setDetail(pace.share);
 }
 function resize() {
     r.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -1166,7 +1217,7 @@ async function loadModel() {
     const data = document.getElementById('data');
     const gl = data
         ? await loader.parseAsync(Uint8Array.from(atob(data.textContent), (c) => c.charCodeAt(0)).buffer, '')
-        : await loader.loadAsync('./xuesen.glb?v=39');
+        : await loader.loadAsync('./xuesen.glb?v=40');
     gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
