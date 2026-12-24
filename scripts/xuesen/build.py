@@ -631,6 +631,10 @@ S.row(
     shading=0.68,
 )
 S.beam(-2.7, -0.8525, 10.58, 10.725, 0.60, shading=0.68)  # Jb7, in the light well
+# 2F-14F plans: the wall between A7's stair and this light well runs up to the
+# column C2, with G3 (60 x 80) on the light well's side of it.
+B(wall, -3.2875, -3.1375, -12.35, -10.58, 4.2, R - 0.20, 0.6)
+E.beam(-12.35, -10.58, -3.1375, -2.6875, shading=0.68)
 S.row(2.5375, 14.08, 12.51, [(3.46, 4.96), (6.04, 8.24, "W32"), (8.79, 10.09), (12.19, 13.49)])
 S.beam(8.34, 14.08, 12.51, 12.95, wide=0.10)
 S.pier(-8.54, -7.91, 13.40, 14.22)
@@ -641,8 +645,9 @@ for u, back, front in [(-10.38, 13.34, 14.22), (-5.31, 13.275, 14.22), (11.97, 1
 for u, back in [(0.15, 12.35), (10.74, 12.16)]:
     S.pier(u - 0.3, u + 0.3, back, 13.31, 53.7)
 # 2F-14F plans and SW elevation: a 45 x 50 cm column between the light well
-# and A6's side yard, light tile from 2F to 50.70 m.
-S.pier(-1.3025, -0.8525, 12.8, 13.3, 50.7)
+# and A6's side yard, wood-tone tile from 2F to 50.70 m like the other bronze
+# ones. B303 hatches it as 木紋色丁掛磚, on a layer named after the light tile.
+S.block(copper, -1.3025, -0.8525, 12.8, 13.3, 4.2, 50.7)
 for a, b in [(-7.92, -5.55), (-0.8525, -0.15), (11.06, 11.74)]:
     S.flank(a, b, 14.12 if a < -5 else 13.09, 4.2, 50.7)
 for u, v in [(2.548, 2.74), (8.24, 8.44)]:
@@ -866,7 +871,11 @@ W.pier(4.025, 5.275, 12.8875, 15.2875, corner_top, -0.94)
 W.pier(11.775, 14.175, 3.0625, 4.3125, corner_top, -0.94)
 S.pier(-3.9375, -2.6875, 13.275, 14.275, corner_top, 0)
 S.pier(-3.6875, -2.6875, 12.35, 13.275, R, 0)
-S.pier(-3.3875, -2.6875, 12.35, 13.275, corner_top, R)
+# R1F and R2F plans: over the roof the column inside is 70 cm wide, but its 15 cm
+# casing goes round the full 1.25 x 1.925 m, on the slab CS2.
+S.pier(-3.9375, -2.6875, 12.35, 13.275, corner_top, R)
+B(wall, -3.9375, -3.6875, -13.275, -12.35, R - 0.20, R, 0.7)
+B(wall, -3.9375, -2.6875, -12.35, -11.86, R - 0.20, R + 0.025, 0.75)
 for side, a, b, d, odd, even, base in [
     (E, 11.775, 14.175, 15.2375, [12.98], [12.38, 13.58], 0),
     (N, 13.9875, 15.2375, 14.175, [14.61], [], 4.2),
@@ -890,11 +899,14 @@ roof_clearance = (
     box(11.5125, -4.175, 14.3375, -1.8)
     | box(-7.6375, -13.175, -6.2875, -11.88)
     | box(-2.6875, -12.35, -0.8525, -10.725)
+    | box(-3.9375, -12.35, -2.6875, -11.86)
 )
-prism(blocks, outline.buffer(0.03, join_style=2) - roof_clearance, R - 0.06, R + 0.032)
+# R1F plan: beside the light well the roof reaches the edge of G3, with its parapet there.
+roof_line = outline | box(-3.2, -11.86, -2.6875, -10.58)
+prism(blocks, roof_line.buffer(0.03, join_style=2) - roof_clearance, R - 0.06, R + 0.032)
 # The parapet is tile to its top, like those of the service balconies.
-prism(wall, outline.difference(outline.buffer(-0.16, join_style=2)), R, 47.6)
-prism(edge, outline.difference(outline.buffer(-0.16, join_style=2)), 47.6, 47.7, 0.9)
+prism(wall, roof_line.difference(roof_line.buffer(-0.16, join_style=2)), R, 47.6)
+prism(edge, roof_line.difference(roof_line.buffer(-0.16, join_style=2)), 47.6, 47.7, 0.9)
 # R1F and R2F plans: the screens between the bronze and the ivory piers.
 for side, a, b, d, first, count in [
     (W, -10.475, -8.90, 14.65, -10.418, 12),
@@ -1281,7 +1293,7 @@ contact_shadows(
     trees + shrub_bases,
 )
 contact_shadows(
-    [roof, blocks], [box(-3.56, -4.41, 7.98, 4.52), outline.buffer(1).difference(outline.buffer(-0.24, join_style=2))]
+    [roof, blocks], [box(-3.56, -4.41, 7.98, 4.52), roof_line.buffer(1).difference(roof_line.buffer(-0.24, join_style=2))]
 )
 
 build_site(lot)

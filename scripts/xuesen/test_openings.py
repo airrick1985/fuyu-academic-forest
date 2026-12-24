@@ -194,6 +194,31 @@ class OpeningTest(unittest.TestCase):
             x, y, z = faces.T
             self.assertEqual(bool(((abs(x + 4.6125) < 0.05) & (y > 11.8) & (y < 14.17) & (z > 3.4) & (z < 4.2)).any()), there, name)
 
+    def test_wood_tone_column_by_the_light_well(self):
+        """B303: the column between the light well and A6's blades has the wood-tone tile, from 2F to 50.70."""
+        for name, there in [("Champagne bronze", True), ("Ivory ceramic", False)]:
+            faces = np.concatenate([t for t in plan_triangles(name)])
+            x, y, _ = faces.mean(axis=1).T
+            here = faces[(x > -1.31) & (x < -0.84) & (y > -13.31) & (y < -12.79)]
+            self.assertEqual(len(here) > 0, there, name)
+            if there:
+                np.testing.assert_allclose([here[:, :, 2].min(), here[:, :, 2].max()], [4.20, 50.70], atol=2e-3)
+
+    def test_stair_pier_over_the_roof(self):
+        """R1F, R2F and 2F-14F plans: C2 keeps its full casing up to 48.80 and the stair wall reaches it."""
+        ivory = np.concatenate(list(plan_triangles("Ivory ceramic")))
+        x, y, z = ivory.mean(axis=1).T
+        here = ivory[(x > -3.95) & (x < -2.67) & (y > -14.29) & (y < -12.34)]
+        level = np.ptp(here[:, :, 2], axis=1) < 1e-4
+        # As wide at the top as at the roof, so there is no ledge at 46.20.
+        top = shapely.union_all(shapely.polygons(here[level & (here[:, 0, 2] > 48.7)][:, :, :2]))
+        self.assertAlmostEqual(top.area, 1.25 * 1.925, places=2)
+        tile = np.concatenate(list(plan_triangles("Graphite tile")))
+        x, y, _ = tile.mean(axis=1).T
+        for face in (-3.2875, -3.1375):
+            wall = tile[(abs(x - face) < 2e-3) & (np.ptp(tile[:, :, 0], axis=1) < 1e-3) & (y < -10.6) & (y > -12.35)]
+            np.testing.assert_allclose(wall[:, :, 1].min(), -12.35, atol=2e-3)
+
     def test_crowns_have_no_rails(self):
         """B301-B304: between the uprights over the roof lie the top beam and, on SE only, two thin rods."""
         lying = np.concatenate([t for name in ("Aluminium", "Crown uplight", "Bronze blades", "Graphite flute")
