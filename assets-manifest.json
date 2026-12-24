@@ -1,7 +1,7 @@
 {
-  "version": "1.0.196",
-  "timestamp": 1798080386730,
-  "generatedAt": "2026-12-24T02:46:26.730Z",
+  "version": "1.0.197",
+  "timestamp": 1798080688301,
+  "generatedAt": "2026-12-24T02:51:28.301Z",
   "assets": {
     "assets/images/360pano.webp": {
       "hash": "c6c3785fd4e1",
@@ -1189,9 +1189,9 @@
       "mtime": 1774585458700.3127
     },
     "assets/models/README.md": {
-      "hash": "c5e1770a164d",
-      "size": 48900,
-      "mtime": 1798020240697.288
+      "hash": "3c807b3a0b7d",
+      "size": 48993,
+      "mtime": 1798080687950.4097
     },
     "assets/models/compass.js": {
       "hash": "ddff1529061d",
@@ -1359,14 +1359,14 @@
       "mtime": 1797733951597.8364
     },
     "assets/models/viewer.html": {
-      "hash": "1cc4e7b624b4",
+      "hash": "41101eecdee5",
       "size": 29602,
-      "mtime": 1798018716177.1992
+      "mtime": 1798080513451.0483
     },
     "assets/models/viewer.js": {
-      "hash": "ba884f9d5261",
-      "size": 55897,
-      "mtime": 1798019905097.6194
+      "hash": "568577e89b83",
+      "size": 55823,
+      "mtime": 1798080513450.206
     },
     "assets/models/xuesen.glb": {
       "hash": "74a8cd1fb9bb",

@@ -303,7 +303,7 @@ const shutterLabel = shutter.querySelector('strong');
 let shutterFeedback;
 shutter.onclick = () => {
     const name = '富宇學森-' + focalLength + 'mm-' + Date.now() + '.png';
-    setDetail(1);
+    setDetail(true);
     canvas.toBlob((image) => {
         clearTimeout(shutterFeedback);
         shutterLabel.textContent = image ? '已拍' : '失敗';
@@ -987,11 +987,11 @@ function draw() {
     if (section.open < .3) marker.render(cam, solar.dusk);
     pace.drawn = true;
 }
-// While the picture moves, a device that cannot keep up draws fewer pixels. It gets
-// all of them back once the picture rests.
-const pace = { share: 1, drawn: false, last: 0, frames: 0, gap: 16, rest: 0 };
-function setDetail(share) {
-    const ratio = Math.min(2, devicePixelRatio) * share;
+// Moving pictures keep every pixel. Only a dense screen that stays under 25 frames a
+// second for over a second drops to 1.5 pixels per point, until the picture rests.
+const pace = { drawn: false, last: 0, slow: 0, rest: 0 };
+function setDetail(full) {
+    const ratio = Math.min(full ? 2 : 1.5, devicePixelRatio);
     if (Math.abs(r.getPixelRatio() - ratio) < 0.01) return;
     r.setPixelRatio(ratio);
     draw();
@@ -1001,23 +1001,17 @@ function keepPace(ms) {
     const gap = ms - pace.last;
     pace.last = ms;
     if (!pace.drawn) {
-        pace.frames = 0;
         if (pace.rest && ms - pace.rest > 250) {
-            pace.rest = 0;
-            setDetail(1);
+            pace.rest = pace.slow = 0;
+            setDetail(true);
         }
         return;
     }
     pace.drawn = false;
     pace.rest = ms;
-    // The first frames after a rest carry its pause and any new shaders.
-    if (++pace.frames < 5 || gap > 400) return;
-    pace.gap += (gap - pace.gap) * 0.15;
-    if (pace.gap > 27 && pace.share > 0.6) {
-        pace.share *= 0.84;
-        pace.gap = 16;
-    }
-    setDetail(pace.share);
+    // A single hitch counts for little, and smooth frames wear it off.
+    pace.slow = Math.max(0, pace.slow + (gap > 40 ? Math.min(gap, 100) : -2 * gap));
+    if (pace.slow > 1200) setDetail(false);
 }
 function resize() {
     r.setPixelRatio(Math.min(2, devicePixelRatio));
