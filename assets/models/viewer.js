@@ -1,8 +1,10 @@
 import { reveal } from './reveal.js';
 import { turnCompass } from './compass.js';
 import { freeCamera } from './free-camera.js?v=3';
-import { blendPlan, blendPose, blocked, detour, planPose, unitPose } from './units.js';
+import { blendPlan, blendPose, blocked, detour, floorLevel, planPose, unitPose } from './units.js';
+import { homePose, longLens } from './home-view.js';
 import { cutLevel, interiorPlan } from './interior.js?v=31';
+import { roomNotes } from './room-notes.js';
 import { unitHighlight } from './unit-highlight.js';
 import { unitPicker } from './unit-picker.js';
 import { solarControls } from '../../js/solar-controls.js?v=3';
@@ -158,12 +160,18 @@ let exterior,
 // `open` runs from the closed tower, 0, to the furnished plan, 1.
 const layout = interiorPlan(r, sc);
 sc.add(layout.root);
-const section = { on: false, open: 0, floor: 8, wide: 1, head: 0, foot: 0, home: null, busy: false, tall: 0, rising: null };
+const section = { on: false, open: 0, floor: 8, wide: 1, head: 0, foot: 0, home: null, busy: false, tall: 0, rising: null,
+    // Seen from straight above like a drawing ('plan'), or at an angle ('doll'). `flat` is how much of a
+    // drawing the lens makes of it, `high` whether full walls are asked for, `frame` the space in use.
+    view: 'plan', flat: 0, high: false, pad: [0, 0, 0, 0], frame: null };
 const cutPlane = new T.Plane(new T.Vector3(0, -1, 0), 60);
 function setSection(open, floor) {
     Object.assign(section, { open, floor });
     layout.root.visible = open > 0;
-    if (!open) Object.assign(section, { tall: 0, rising: null }); // It opens at the cut again
+    if (!open) {
+        Object.assign(section, { tall: 0, rising: null, high: false, flat: 0, frame: null }); // It opens at the cut again
+        if (!section.on) notes.close();
+    }
     // The walls are back down before the floor closes over them.
     const raised = layout.raise(section.tall * T.MathUtils.smoothstep(open, .7, 1));
     if (!open) return;
@@ -623,6 +631,7 @@ function nearPlane({ x, y, z }, minimum) {
     return Math.max(minimum, horizontal, (y - 60) * 0.15);
 }
 const marker = unitHighlight(r);
+const notes = roomNotes(cam, plan);
 const unitSpot = { x: 0, y: 0 };
 let chosen = null, trip = null;
 let framing = null; // Framing between the panels. Kept as is once the choice is cancelled.
@@ -637,23 +646,9 @@ function unitFrame() {
     if (light.width && innerWidth >= 1024) right = light.left;
     else if (light.width && innerHeight > innerWidth) top = light.bottom;
     const width = Math.max(right - left, innerWidth * 0.3), height = Math.max(bottom - top, innerHeight * 0.3);
-    // A plan fills the picture, so it also stays clear of the note and the
-    // buttons, and takes the space beside or below the panel, whichever holds
-    // more. On the way out the note is gone, but still counts.
-    if (section.on) {
-        const note = document.querySelector('#plan-note').getBoundingClientRect();
-        const high = note.height && note.top < innerHeight / 2, bar = high && document.querySelector('#pick-bar').getBoundingClientRect();
-        section.head = Math.max(high ? note.bottom : 0, document.querySelector('#time').getBoundingClientRect().bottom);
-        const walls = bar.height && document.querySelector('#walls').getBoundingClientRect();
-        section.foot = bar.height ? innerHeight - (walls.height ? walls.top : bar.top) : note.height && !high ? innerHeight - note.top : 0;
-    }
-    const low = Math.min(bottom, innerHeight - section.foot);
-    const space = (x0, y0) => {
-        const w = Math.max(right - x0, innerWidth * 0.3), h = Math.max(low - y0, innerHeight * 0.3);
-        return { plan: Math.max(innerHeight / h, (section.wide * innerHeight) / w), x: (innerWidth - x0 - right) / 2, y: (innerHeight - y0 - low) / 2 };
-    };
-    const head = Math.max(top, section.head);
-    const [best] = [space(left, head), ...(left ? [space(0, Math.max(head, list.bottom))] : [])].sort((p, q) => p.plan - q.plan);
+    // On the way out the note and the card are gone, but still count.
+    if (section.on) section.frame = homeFrame();
+    const best = section.frame ?? { plan: 1, x: 0, y: 0 };
     return {
         fit: Math.max(1, innerHeight / height, (1.12 * innerHeight) / width),
         plan: best.plan,
@@ -661,25 +656,51 @@ function unitFrame() {
         y: T.MathUtils.lerp((innerHeight - top - bottom) / 2, best.y, section.open),
     };
 }
+// Over an open floor the home keeps clear of every panel, also of the card with
+// its areas, and stands in the middle where there is room for that.
+function homeFrame() {
+    const box = (name) => document.querySelector(name).getBoundingClientRect();
+    const list = box('#pick-panel'), card = box('#home-size'), light = box('#xs-panel'), note = box('#plan-note'), bar = box('#pick-bar'), tools = box('#layout-tools'), compass = box('#compass');
+    const barTop = tools.height ? tools.top : bar.top, barRight = Math.max(bar.right, tools.right);
+    const edge = light.width && innerWidth >= 1024 ? light.left : innerWidth;
+    const head = Math.max(box('#time').bottom, light.width && innerWidth < 1024 ? light.bottom : 0, note.top < innerHeight / 2 ? note.bottom : 0);
+    const high = note.top < innerHeight / 2, base = note.height && !high ? note.top : innerHeight;
+    const [padLeft, padRight, padTop, padBottom] = section.pad.map((p) => p * section.flat * Math.max(1, innerWidth / 1920));
+    // Right of all that stands at the left, or right of some of it and between the rest. Left of the compass or above it.
+    const space = ([x0, over]) => {
+        const right = over ? edge : Math.min(edge, compass.left), foot = over && compass.width && compass.left < edge ? Math.min(base, compass.top) : base;
+        const y0 = Math.max(head, ...[list, card].filter((p) => p.right > x0).map((p) => p.bottom)), y1 = bar.height && barRight > x0 ? Math.min(foot, barTop) : foot;
+        const x1 = x0 + padLeft, w = Math.max(right - padRight - x1, innerWidth * .2), h = Math.max(y1 - y0 - padTop - padBottom, innerHeight * .2);
+        const size = Math.max(innerHeight / h, (section.wide * innerHeight) / w), half = (section.wide * innerHeight) / size / 2;
+        const middle = T.MathUtils.clamp(innerWidth / 2, x1 + half, Math.max(x1 + half, x1 + w - half));
+        return { plan: size, x: innerWidth / 2 - middle, y: (innerHeight - y0 - padTop - y1 + padBottom) / 2 };
+    };
+    const [best] = [0, list.right, card.right, barRight].flatMap((x0) => (compass.width ? [[x0, true], [x0, false]] : [[x0, true]])).map(space).sort((p, q) => p.plan - q.plan);
+    return best;
+}
 function orbitUnit(photoFov) {
     if (chosen || !framing) framing = unitFrame();
     const area = framing;
     const k = trip ? trip.ease : 1;
     const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
-    const d = dist * T.MathUtils.lerp(area.fit, area.plan, section.open);
+    const { by, fov: usual } = longLens(photoFov ? 0 : section.flat);
+    let size = T.MathUtils.lerp(area.fit, area.plan, section.open);
+    if (trip?.size) size = T.MathUtils.lerp(trip.size, size, k);
+    const d = dist * size * by;
     const target = plan(unitSpot.x, unitSpot.y, cy);
     cam.position
         .set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), -d * Math.cos(e) * Math.cos(a))
         .add(target);
     cam.position.y = Math.max(1.55, cam.position.y);
-    cam.near = nearPlane(cam.position, 0.14);
+    cam.near = Math.max(nearPlane(cam.position, 0.14), section.flat ? d - 40 : 0);
+    cam.far = section.flat ? Math.max(700, d + 250) : 700; // The lens of the drawing stands far off
     cam.lookAt(target);
     const from = trip?.lens ?? area;
     const x = T.MathUtils.lerp(from.x, area.x, k), y = T.MathUtils.lerp(from.y, area.y, k);
-    const fov = T.MathUtils.lerp(from.fov ?? 29, 29, k);
+    const fov = T.MathUtils.lerp(from.fov ?? usual, usual, k);
     cam.fov = photoFov ?? fov;
     cam.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
-    lens = { x, y, fov, d, h: cy, at: { ...unitSpot } };
+    lens = { x, y, fov, d, size, h: cy, at: { ...unitSpot } };
     return d;
 }
 function moveToUnit(ms) {
@@ -701,6 +722,10 @@ function moveToUnit(ms) {
     else shown = { ...chosen, amount: T.MathUtils.smoothstep(k, 0.55, 1) };
     if (cut) {
         section.wide = T.MathUtils.lerp(cut.wide[0], cut.wide[1], k);
+        if (cut.flat) {
+            const [was, will, start, end] = cut.flat;
+            section.flat = T.MathUtils.lerp(was, will, T.MathUtils.smoothstep(k, start, end));
+        }
         setSection(T.MathUtils.lerp(cut.open[0], cut.open[1], k), T.MathUtils.lerp(cut.floor[0], cut.floor[1], k));
         layout.pick(cut.home[0], chosen && cut.home[1], T.MathUtils.smoothstep(k, .15, .75));
         // The gold frame gives way to the plan.
@@ -711,6 +736,7 @@ function moveToUnit(ms) {
     if (t === 1) {
         trip = null;
         if (section.open && !section.on) setSection(0, section.floor);
+        if (section.on && chosen) notes.show(true);
         // Have the plan ready by the time someone asks for it.
         if (chosen && hasLayout) layout.load().catch(() => {});
     }
@@ -749,7 +775,7 @@ function goToUnit({ id, floor, side, moved }) {
     trip = {
         from, to, previous, lens: start, ease: 0, shown: previous, start: performance.now(),
         // Chosen while the floor is still closing: finish that on the way.
-        cut: section.open ? { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [id, id] } : null,
+        cut: section.open ? { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [id, id], flat: [section.flat, 0, 0, .4] } : null,
         duration: reducedMotion.matches || (start && blocked(from, to)) ? 0 : moved ? T.MathUtils.clamp(900 + turn * 8 + climb * 12, 900, 2600) + (from.via ? 1200 : 0) : 450 + Math.min(climb, 40) * 22,
     };
     moveToUnit(trip.start);
@@ -758,30 +784,49 @@ function goToUnit({ id, floor, side, moved }) {
 // The furnished plan of one floor. Enter it from the facade, or move on to
 // another home or floor while it is open.
 function goToPlan(id, floor, moved) {
-    const goal = planPose(id, floor);
-    const from = { ...unitSpot, cy, az, el, dist };
-    const same = section.home === id, shown = chosen?.id ?? null;
+    const { view } = section, open = section.open === 1, was = chosen, same = section.home === id;
+    // Another home keeps the angle of the model. Another floor of the same home keeps the zoom too.
+    const base = trip ? trip.to : { ...unitSpot, cy, az, el, dist };
+    const goal = homePose(id, floor, view, open && view === 'doll' ? base : undefined);
     if (!section.open) Object.assign(section, { floor, wide: goal.wide });
     let to = goal;
-    if (section.open === 1) {
-        // Keep the angle in use. Another floor of the same home keeps the zoom too.
-        const base = trip ? trip.to : from;
-        if (!same) to = { ...goal, az: base.az, el: base.el };
-        else if (!moved) to = { ...base, cy: base.cy + goal.cy - planPose(id, chosen?.floor ?? Math.round(section.floor)).cy };
-    }
-    const travel = Math.hypot(to.x - from.x, to.y - from.y) + Math.abs(to.cy - from.cy);
-    trip = {
-        from, to, previous: section.open === 1 ? null : trip ? trip.shown : { ...chosen, amount: 1 }, lens: null, ease: 0, start: performance.now(),
-        cut: { open: [section.open, 1], floor: [section.floor, floor], wide: [section.wide, goal.wide], home: [section.open ? shown : id, id] },
-        duration: reducedMotion.matches ? 0 : section.open < 1 ? 2600 : T.MathUtils.clamp(520 + travel * 34, 600, 1500),
-    };
-    trip.shown = trip.previous;
+    if (open && same && !moved)
+        to = { ...base, wide: trip?.cut?.wide[1] ?? section.wide, cy: base.cy + floorLevel(floor) - floorLevel(was?.floor ?? Math.round(section.floor)) };
+    const travel = Math.hypot(to.x - unitSpot.x, to.y - unitSpot.y) + Math.abs(to.cy - cy);
     chosen = { id, floor };
     section.home = id;
+    section.pad = goal.pad;
+    notes.fill(id, floor);
+    notes.show(false);
+    crossPlan(to, floor, [section.open ? was?.id ?? null : id, id], open ? T.MathUtils.clamp(520 + travel * 34, 600, 1500) : 2600, was);
+}
+// The flight itself, from wherever the camera is. The long lens comes in once it is over the tower.
+function crossPlan(to, floor, home, duration, was = chosen) {
+    const open = section.open === 1, previous = open ? null : trip ? trip.shown : was && { ...was, amount: 1 };
+    trip = {
+        from: { ...unitSpot, cy, az, el, dist }, to, previous, shown: previous, lens: lens && { x: lens.x, y: lens.y }, size: lens?.size, ease: 0, start: performance.now(),
+        cut: {
+            open: [section.open, 1], floor: [section.floor, floor], wide: [section.wide, to.wide], home,
+            flat: [section.flat, Number(section.view === 'plan'), open ? 0 : .45, 1],
+        },
+        duration: reducedMotion.matches ? 0 : duration,
+    };
     moveToUnit(trip.start);
     showLayoutButtons();
 }
+// Between the drawing and the model. With no home chosen the camera turns over the same spot.
+function setView(view) {
+    if (!section.on || section.busy || section.view === view) return;
+    section.view = view;
+    settleWalls();
+    const floor = chosen?.floor ?? Math.round(section.floor), id = chosen?.id ?? null, pose = homePose(id ?? section.home, floor, view);
+    const to = id ? pose : { ...unitSpot, cy, dist, az: pose.az, el: pose.el, wide: section.wide };
+    crossPlan(to, floor, [id, id], section.open < 1 ? 1800 : 1100);
+}
+const viewButtons = document.querySelectorAll('[data-home-view]');
+for (const b of viewButtons) b.onclick = () => setView(b.dataset.homeView);
 function leavePlan() {
+    notes.close();
     // With the choice cancelled, return to the home last looked at.
     const id = section.home, floor = chosen?.floor ?? Math.round(section.floor);
     const from = { ...unitSpot, cy, az, el, dist }, above = planPose(id, floor);
@@ -790,7 +835,7 @@ function leavePlan() {
     section.on = false;
     trip = {
         from, to: unitPose(id, floor, picker.side), previous: { id, floor, amount: 0 }, shown: null, lens: null, ease: 0, start: performance.now(),
-        cut: { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [chosen && id, id] },
+        cut: { open: [section.open, 0], floor: [section.floor, floor], wide: [section.wide, section.wide], home: [chosen && id, id], flat: [section.flat, 0, 0, .55] },
         duration: reducedMotion.matches ? 0 : from.via ? 3200 : 2400,
     };
     moveToUnit(trip.start);
@@ -806,6 +851,14 @@ function showLayoutButtons(message) {
         b.querySelector('span').textContent = message ?? (section.busy ? '載入格局中…' : section.on ? '關閉格局' : '看格局');
     }
     document.body.classList.toggle('plan-open', section.on);
+    document.body.classList.toggle('home-plan', section.on && section.view === 'plan');
+    document.body.classList.toggle('home-doll', section.on && section.view === 'doll');
+    document.body.classList.toggle('home-read', section.on && !!chosen);
+    for (const b of viewButtons) {
+        b.parentElement.hidden = !section.on;
+        b.disabled = section.busy;
+        b.setAttribute('aria-pressed', b.dataset.homeView === section.view);
+    }
     showWallButtons();
 }
 async function toggleLayout() {
@@ -830,7 +883,7 @@ async function toggleLayout() {
         if (failed || !chosen || free.active || section.on) return;
     }
     layout.adopt(sc); // Anything added to the scene since
-    section.on = true;
+    Object.assign(section, { on: true, view: 'plan' });
     showLayoutButtons();
     goToPlan(chosen.id, chosen.floor, true);
 }
@@ -839,11 +892,10 @@ for (const b of layoutButtons) b.onclick = toggleLayout;
 // doors and windows. The second model is fetched the first time.
 const wallButtons = document.querySelectorAll('[data-walls]');
 function showWallButtons(message) {
-    const high = section.rising ? section.rising.to === 1 : section.tall === 1;
     for (const b of wallButtons) {
-        b.parentElement.hidden = !section.on;
+        b.parentElement.hidden = !section.on || section.view === 'plan';
         b.disabled = section.busy;
-        b.setAttribute('aria-pressed', (b.dataset.walls === 'full') === (high || section.busy));
+        b.setAttribute('aria-pressed', (b.dataset.walls === 'full') === (section.high || section.busy));
         if (b.dataset.walls === 'full') b.textContent = message ?? (section.on && section.busy ? '載入中…' : '完整牆高');
     }
 }
@@ -855,6 +907,11 @@ function raiseWalls(ms) {
     if (trip?.cut) return; // It sets the section and draws as well
     setSection(section.open, section.floor);
     draw();
+}
+// A drawing is always cut. The model has its full walls back after it.
+function settleWalls() {
+    const to = Number(section.high && section.view !== 'plan');
+    if ((section.rising?.to ?? section.tall) !== to) section.rising = { from: section.tall, to, start: performance.now() };
 }
 async function setWalls(high) {
     if (section.busy || !section.on) return;
@@ -874,14 +931,15 @@ async function setWalls(high) {
         if (failed) return showWallButtons('再試一次');
         if (!section.on) return;
     }
-    section.rising = { from: section.tall, to: Number(high), start: performance.now() };
+    section.high = high;
+    settleWalls();
     showWallButtons();
 }
 for (const b of wallButtons) b.onclick = () => setWalls(b.dataset.walls === 'full');
 // Plan metres per pixel to the right and away from the camera.
 function planStep(dx, dy) {
     const unit = 2 * lens.d * Math.tan((cam.fov * Math.PI) / 360) / innerHeight;
-    const a = (az * Math.PI) / 180, up = (-dy * unit) / Math.sin((el * Math.PI) / 180), right = dx * unit;
+    const a = (az * Math.PI) / 180, up = (-dy * unit) / Math.max(.5, Math.sin((el * Math.PI) / 180)), right = dx * unit;
     const x = -right * Math.cos(a) - up * Math.sin(a), z = -right * Math.sin(a) + up * Math.cos(a);
     return [x * Math.sin(bearing) - z * Math.cos(bearing), -x * Math.cos(bearing) - z * Math.sin(bearing)];
 }
@@ -898,6 +956,7 @@ function cancelUnit() {
     if (!chosen) return;
     // An open floor stays open, with every home lit alike.
     if (section.on) layout.pick(null, null, 1);
+    notes.close();
     chosen = null;
     if (trip) trip.previous = trip.shown = null;
     marker.clear();
@@ -937,6 +996,7 @@ function presetCamera(photoFov) {
         .add(target);
     cam.position.y = Math.max(1.55, cam.position.y);
     cam.near = nearPlane(cam.position, 0.14);
+    cam.far = 700;
     cam.lookAt(target);
     if (focus === 4) cam.fov = 50.5 + intro * 27;
     else if (focus === 6) cam.fov = 43 + portrait * 25;
@@ -985,6 +1045,7 @@ function draw() {
     labelSite();
     frame(performance.now() * 0.001);
     if (section.open < .3) marker.render(cam, solar.dusk);
+    notes.draw(section.flat === 1 && !trip && !photoFov, (1 - section.flat) * (1.4 + section.tall * 1.1));
     pace.drawn = true;
 }
 // Moving pictures keep every pixel. Only a dense screen that stays under 25 frames a
@@ -1017,6 +1078,7 @@ function resize() {
     r.setPixelRatio(Math.min(2, devicePixelRatio));
     r.setSize(innerWidth, innerHeight);
     framing = null;
+    notes.rest();
     draw();
 }
 function illuminate(light) {
@@ -1144,7 +1206,7 @@ canvas.onpointermove = (e) => {
         zoom(len(last) / len(e));
         // Both fingers report in turn, so each carries half of the movement.
         if (section.on) slidePlan(planStep((last.clientX - e.clientX) / 2, (last.clientY - e.clientY) / 2));
-    } else if (section.on && (e.shiftKey || e.buttons === 2)) {
+    } else if (section.on && (e.shiftKey || e.buttons === 2 || section.view === 'plan')) { // A drawing does not turn
         slidePlan(planStep(last.clientX - e.clientX, last.clientY - e.clientY));
     } else if (e.shiftKey || e.buttons === 2) {
         const up = (e.clientY - last.clientY) * dist * 0.0006;
@@ -1194,7 +1256,10 @@ window.onkeydown = (e) => {
     if (photoPanel.contains(e.target) && e.target.matches('input')) return;
     if (free.active) return free.keydown(e);
     if (e.key === 'Escape') view(0);
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') takeControl();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (section.on && section.view === 'plan') return;
+        takeControl();
+    }
     if (e.key === 'ArrowLeft') az -= 8;
     if (e.key === 'ArrowRight') az += 8;
     if (focus === unitView && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {

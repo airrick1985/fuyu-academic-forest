@@ -47,6 +47,7 @@ $PY extract.py      # 各戶牆、門窗、空間、傢俱 → floor.json（約 
 $PY plot.py         # 每戶一張核對圖 check_<戶>.png
 $PY shell.py        # 牆面、地板、露臺、1F、遮罩 → shell.json、interior-boxes.js、shell_check.png（會讀 xuesen.glb 比對外牆材質）
 $PY holes.py        # 逐公分檢查每面牆，列出格局模型和外觀模型都沒有面的破洞（約 3 秒）
+$PY rooms.py rooms.png   # 房間名稱、淨面積、淨寬淨深、各戶範圍 → assets/models/rooms.js，並輸出核對圖
 $PY arrange.py      # 每個圖塊配上模型、高度與選項
 $PY textures.py     # 表面貼圖、取自外觀模型的外牆磁磚貼圖與 1F 配置圖
 blender -b -P scene.py -- preview view=std   # 先看頂視圖：std、3f、2f、1f、a1…a8
@@ -101,9 +102,11 @@ $PY intrude.py      # 列出外觀模型在露臺上的構件，核對 interior.
 - `section = { on, open, floor, wide, … }`：`open` 由 0（完整外觀）到 1（格局）。`setSection()` 移動剖切面並顯示該層模型。
 - `toggleLayout()`：第一次先載入 `floor.glb` 並預先編譯著色器，再呼叫 `goToPlan()`。
 - `setWalls(high)`：剖切／完整牆高切換，第一次載入 `tall-*`。重新開啟格局時回到剖切。
-- `goToPlan()`：2.6 秒飛到 `planPose()`（`units.js`，由各戶範圍 `rooms` 算出俯視位置與距離），途中剖切面下降、金框淡出、鄰戶壓暗。格局開啟時換戶或換樓層只平移，保留目前角度。
+- `goToPlan()`：2.6 秒飛到該戶正上方（位置與距離由 `home-view.js` 的 `homePose()` 算出），途中剖切面下降、金框淡出、鄰戶壓暗。格局開啟時換戶或換樓層只平移；換樓層保留位置與縮放，鳥瞰換戶保留角度。
+- `setView()`：在平面與鳥瞰之間移動。平面用 11 倍遠的長焦鏡頭（`longLens()`），看起來沒有透視變形；鳥瞰用一般鏡頭。所有移動都走 `crossPlan()`。
+- `room-notes.js`：鏡頭到位後顯示標示，每格畫面投影到螢幕上，重疊時先隱藏面積較小的房間。尺寸線只在平面且鏡頭停下時顯示。
 - `leavePlan()`：關閉格局，先升高再繞回外牆視角。取消選戶不移動鏡頭，樓層維持開啟。
-- 格局中：拖曳旋轉（仰角 32°–89°）、右鍵或雙指平移、滾輪縮放（6–90 m）、點其他戶切換。自由模式與水面倒影在格局開啟時停用。
+- 格局中：平面拖曳平移，鳥瞰拖曳旋轉（仰角 32°–89°）、右鍵或雙指平移，滾輪縮放（6–90 m）、點其他戶切換。自由模式與水面倒影在格局開啟時停用。
 
 ## 檔案
 
@@ -111,6 +114,7 @@ $PY intrude.py      # 列出外觀模型在露臺上的構件，核對 interior.
 | --- | --- |
 | `plans.py`、`extract.py`、`plot.py` | 圖面 → 資料 |
 | `shell.py`、`arrange.py` | 資料 → 建模清單 `shell.json` |
+| `rooms.py`、`rooms_config.py` | 平面與鳥瞰用的房間標示。面積量到牆面；`rooms_config.py` 填各戶廚房範圍，開放空間才能分成客餐廳與廚房。`rooms.py` 和富宇樂慕共用同一份內容，不同處都寫在 `rooms_config.py` |
 | `exterior.py` | 比對外觀模型，決定面向陽台與戶外的牆面材質 |
 | `scene.py` | Blender 建模、預覽、烘焙、匯出 |
 | `prims.py`、`furniture.py`、`models.py`、`assets.py`、`assets.npz` | 傢俱 |
